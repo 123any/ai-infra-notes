@@ -1,0 +1,40 @@
+# 模型权重：绝不入库
+models/
+*.gguf
+*.safetensors
+*.bin
+*.pt
+*.onnx
+*.pth
+
+# Python 环境
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+*.egg-info/
+
+# 大数据与临时产物
+data/large/
+data/raw/*.tmp
+*.parquet
+*.pickle
+
+# 日志
+*.log
+nohup.out
+env-report.txt
+
+# 编辑器与系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 草稿：answer-me-with-html 等生成的临时目录
+.tmp/
+
+# 原始数据 CSV 要入库（保持 <1MB/文件），所以不忽略 *.csv
