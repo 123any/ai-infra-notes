@@ -21,6 +21,8 @@
 
 > 两台机器不追求环境一致，只要求仓库一致。环境用 `requirements-*.txt` 与 `Dockerfile` 重建。
 
+> **仓库位置**：主副本在每台环境的 WSL 内部 `~/ai-infra-journey`（ext4）。Windows 侧的 `D:\infra` 只是镜像，**不在那里跑 Docker 或 Python**。原因见 `docs/03-双机同步手册.md` 第 2.0 节。
+
 ## 进度
 
 | 周 | 主题 | 状态 |
