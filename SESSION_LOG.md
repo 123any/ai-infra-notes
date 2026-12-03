@@ -16,6 +16,13 @@
 
 ---
 
+## 2026-12-03 工作电脑（0.5h）
+
+- **做了什么**：把单仓库拆成两个：本文档仓库 `ai-infra-notes`（`D:\infra`）+ 代码仓库 `ai-infra-lab`（`D:\infra-lab`，待推远端）。lab 骨架已提交：`requirements-*.txt`、`deploy/scripts/serve.sh`（100755）、`experiments/_template.md`。
+- **卡在哪**：无。
+- **下一步**：建两个远端仓库并 push；然后 WSL 装好后在 ext4 里 `git clone` lab 仓库，**不要用拷贝的方式搬家**。
+- **需要另一台机器做的**：Y9000P 的 WSL 里同样 clone 两个仓库；确认 `core.autocrlf false`。
+
 ## 2026-11-27 工作电脑（0.5h）
 
 - **做了什么**：建好仓库骨架，确定目录职责，写入 README / TODO / 模板。

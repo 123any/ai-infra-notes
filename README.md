@@ -1,7 +1,16 @@
-# ai-infra-journey
+# ai-infra-notes
 
-> 从软件开发转向 AI Infra（推理与模型服务方向）的训练仓库。
-> 目标岗位：模型部署工程师 / 推理服务工程师 / AI 交付工程师。
+> 文档仓库：学习路线、笔记、故障复盘、周复盘、跨设备日志。
+> 代码与实验在另一个仓库 **`ai-infra-lab`**（放在 WSL 内部）。
+
+## 两个仓库
+
+| 仓库 | 主副本位置 | 放什么 | 为什么分开 |
+|---|---|---|---|
+| **ai-infra-notes**（本仓库） | Windows 侧，`D:\infra` | 路线、手册、笔记、故障复盘、跨设备日志 | 纯文本，Windows 工具直接改 |
+| **ai-infra-lab** | WSL 内 `~/ai-infra-lab`（ext4） | 代码、数据、图、实验记录 | 要跑 Docker 和 Python，必须在 ext4 |
+
+> 文档仓库不跑任何代码；代码仓库不存计划和笔记。跨仓库只靠一个约定：**实验记录放 lab，因为它必须和原始数据在一起。**
 
 ## 我在学什么
 
@@ -21,7 +30,7 @@
 
 > 两台机器不追求环境一致，只要求仓库一致。环境用 `requirements-*.txt` 与 `Dockerfile` 重建。
 
-> **仓库位置**：主副本在每台环境的 WSL 内部 `~/ai-infra-journey`（ext4）。Windows 侧的 `D:\infra` 只是镜像，**不在那里跑 Docker 或 Python**。原因见 `docs/03-双机同步手册.md` 第 2.0 节。
+> **文件系统**：代码仓库的主副本必须放在 WSL 的 ext4 上，不要放在 `/mnt/d`。原因见 `docs/03-双机同步手册.md` 第 2.0 节。
 
 ## 进度
 
@@ -48,34 +57,47 @@
 | W19 | 面试复盘与补漏 | [ ] |
 | W20 | 复盘与持续优化 | [ ] |
 
-## 目录说明
+## 本仓库目录
 
 | 目录 | 放什么 | 会不会进简历 |
 |---|---|---|
-| `docs/` | 学习路线、项目设计稿、双机同步手册 | 间接 |
+| `docs/` | 学习路线、项目设计稿、双机同步手册、结构说明 | 间接 |
 | `notes/` | 按主题的学习笔记（linux / network / docker / k8s） | 间接 |
 | `troubleshooting/` | 故障复盘：现象 / 命令 / 根因 / 修复 / 预防 | **会，面试可讲** |
-| `lab/` | 阶段 0–1 的小练习（env-check、FastAPI mock） | 间接 |
-| `bench/` | 压测脚本、实验矩阵执行脚本、GPU 采样 | **会** |
-| `deploy/` | Dockerfile、compose、启动脚本 | **会** |
-| `experiments/` | 一次实验一份记录，含结论与疑问 | **会** |
-| `data/` | 测试集 prompts、原始 CSV（小文件入库）、汇总表 | **会**（可复现证据） |
-| `figures/` | 图表 PNG + 生成脚本 | **会** |
-| `templates/` | 实验记录、周复盘模板 | 不会 |
+| `templates/` | 周复盘模板 | 不会 |
 
-## 怎么用这个仓库
+`ai-infra-lab` 的目录（详情看那个仓库的 README）：
 
-1. 开工前 `git pull --rebase`，读 `SESSION_LOG.md` 最后三条。
-2. 干活，产出写进对应目录。
-3. 收工写 `SESSION_LOG.md` 四行 → `git push`。
-4. 具体任务看 `TODO.md`。
+| 目录 | 放什么 |
+|---|---|
+| `lab/` | 阶段 0 练习：env-check、FastAPI mock |
+| `bench/` | 压测脚本、GPU 采样 |
+| `deploy/` | Dockerfile、compose、`serve.sh` |
+| `experiments/` | 一次实验一份记录（模板 `_template.md`） |
+| `data/` | 测试集、原始 CSV |
+| `figures/` | 图表与生成脚本 |
+
+## 怎么用
+
+```bash
+# 文档仓库（Windows 侧）
+cd D:\infra
+git pull --rebase
+# ...改文档...
+git add -A && git commit -m "notes: ..." && git push
+```
+
+```bash
+# 代码仓库（WSL 内）
+cd ~/ai-infra-lab
+git pull --rebase
+# ...跑实验...
+git add -A && git commit -m "exp: ..." && git push
+```
+
+收工三件事：更新 `SESSION_LOG.md`、两个仓库都 push、写下明天第一条命令。
 
 ## 复现
 
-```bash
-git clone <repo>
-pip install -r requirements-base.txt      # 两台通用
-pip install -r requirements-gpu.txt       # 仅 GPU 机器
-```
-
-详见 `docs/03-双机同步手册.md`。
+代码仓库的安装与启动说明在 `ai-infra-lab/README.md`。
+路线与阶段验收在 `docs/01-W1-W4每日任务表.md`。
