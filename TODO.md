@@ -3,28 +3,22 @@
 > 只放"下一步具体到一条命令"的任务。做完打勾并移入历史。
 > 长期规划看 `README.md` 的进度表，这里只看眼前。
 
-## 现在做（拆仓库收尾）
+## 现在做（W1 启动周，逐日细节见 `docs/05-W1逐日执行手册.md`）
 
-- [ ] GitHub 或 Gitee 建空仓库 `ai-infra-notes`
-- [ ] GitHub 或 Gitee 建空仓库 `ai-infra-lab`
-- [ ] 文档仓库：`cd D:\infra; git remote add origin <notes 地址>; git push -u origin main`
-- [ ] 代码仓库：`cd D:\infra-lab; git remote add origin <lab 地址>; git push -u origin main`
-- [ ] 装好 WSL 后：`git clone <lab 地址> ~/ai-infra-lab`（**不要拷贝 D:\infra-lab，会带回 CRLF**）
-- [ ] 两台机器：`git config --global core.autocrlf false`
-
-## 本周待办（W1）
-
-- [ ] W1D1：家里的 Y9000P `wsl --install -d Ubuntu-22.04`，验证 `nvidia-smi` 显示 6144MiB
-- [ ] W1D2：Linux 文件与查找，产出 `notes/linux.md` 第一版
-- [ ] W1D3：进程与服务，产出"起停查"六行命令笔记
-- [ ] W1D4：网络基础，产出"访问不到三种原因"笔记
-- [ ] W1D5：定位三板斧，制造并排掉端口冲突
-- [ ] W1D6：Git 实操，两个仓库各完成 ≥3 个 commit
-- [ ] W1D7：写 `~/ai-infra-lab/lab/env-check.sh`，输出 8 行环境报告
+- [x] 2026-12-03 两个远端已建好并 push（notes `386f429` / lab `9dbb3ba`，`ls-remote` 已验证）
+- [ ] D1（12/03 四）：本地 git 身份用 `--local` 改成个人邮箱（不要动 global）；补 `core.autocrlf false`
+- [ ] D1（12/03 四）：`wsl -d Ubuntu-24.04` 里 `git clone <lab> ~/ai-infra-lab`（**不要拷贝 `D:\infra-lab`，会带回 CRLF**）
+- [ ] D1（12/03 四）：建 `notes/blocked.md`，写 `lab/env-check.sh` v0.1（4 行）
+- [ ] D2（12/04 五）：`find` / `xargs` / `tar` / `chmod` 练完，产出 `notes/linux.md` §1 + `lab/scripts/biggest-files.sh`
+- [ ] D3（12/05 六，家里）：`wsl --install -d Ubuntu-24.04` + `.wslconfig`（memory/processors/swap）+ `nvidia-smi` 6144MiB
+- [ ] D4（12/06 日，家里）：起停查六行 + `env-check.sh` 8 行定稿
+- [ ] D5（12/07 一）：网络三种原因，产出 `notes/network.md` §1 + `lab/scripts/port-who.sh`
+- [ ] D6（12/08 二）：端口冲突演练，产出 `troubleshooting/001-port-conflict.md`
+- [ ] D7（12/09 三）：env-check 无 GPU 机器也能退出码 0；写 `notes/weekly/W01.md`；README 勾 W1
 
 ## 待办池（不着急）
 
-- [ ] 把 global git 邮箱从公司邮箱改成个人邮箱
+- [ ] 用 `--local` 在两个学习仓库里设个人邮箱（不做 global，避免污染公司仓库）
 - [ ] 决定 lab 仓库是否需要 `uv` 或 `pip-tools` 做版本锁定
 - [ ] 给 lab 仓库加一条 CI：检查脚本语法（`bash -n`、`python -m compileall`）
 
