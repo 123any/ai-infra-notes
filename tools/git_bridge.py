@@ -31,6 +31,7 @@ import platform
 import webbrowser
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+LAB_ROOT = os.path.join(os.path.dirname(ROOT), "infra-lab")
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8787
 INDEX = "ai-infra-quest.html"
 
@@ -40,16 +41,62 @@ MACHINE = platform.node() or "unknown"
 
 
 def git(*args):
-    """跑一条只读 git 命令，失败返回空串。"""
+    """跑一条只读 git 命令（notes 仓库），失败返回空串。"""
+    return git_at(ROOT, *args)
+
+
+def git_at(repo, *args):
     try:
         p = subprocess.run(
-            ["git", "-C", ROOT, "-c", "core.quotepath=false"] + list(args),
+            ["git", "-C", repo, "-c", "core.quotepath=false"] + list(args),
             capture_output=True, text=True,
-            encoding="utf-8", errors="replace", timeout=15,
+            encoding="utf-8", errors="replace", timeout=20,
         )
         return p.stdout.strip() if p.returncode == 0 else ""
     except Exception:
         return ""
+
+
+def scan_repo(path, name, limit=40):
+    """返回一个仓库的分支/HEAD/最近提交（含改动文件）。"""
+    if not os.path.isdir(os.path.join(path, ".git")):
+        return {"name": name, "exists": False, "path": path}
+
+    commits = []
+    log = git_at(path, "log", "-%d" % limit,
+                 "--pretty=format:@@%h\t%ad\t%s", "--date=short", "--name-only")
+    cur = None
+    for line in log.splitlines():
+        if line.startswith("@@"):
+            if cur:
+                commits.append(cur)
+            parts = line[2:].split("\t")
+            cur = {
+                "sha": parts[0] if len(parts) > 0 else "",
+                "date": parts[1] if len(parts) > 1 else "",
+                "subject": "\t".join(parts[2:]) if len(parts) > 2 else "",
+                "files": [],
+            }
+        elif line.strip() and cur is not None:
+            cur["files"].append(line.strip())
+    if cur:
+        commits.append(cur)
+
+    dirty = 0
+    st = git_at(path, "status", "--porcelain=v2", "--branch")
+    for line in st.splitlines():
+        if line[:2] in ("1 ", "2 ") or line.startswith("? "):
+            dirty += 1
+
+    return {
+        "name": name,
+        "exists": True,
+        "path": path,
+        "branch": git_at(path, "rev-parse", "--abbrev-ref", "HEAD") or "(no branch)",
+        "sha": git_at(path, "rev-parse", "--short", "HEAD"),
+        "dirty": dirty,
+        "commits": commits[:limit],
+    }
 
 
 def collect():
@@ -97,6 +144,20 @@ def collect():
         "files": files[:80],
         "commits": commits,
         "stateFile": os.path.relpath(STATE_FILE, ROOT) if os.path.isdir(STATE_DIR) else "",
+    }
+
+
+def verify():
+    """给页面做自动判定用：两个仓库的最近提交（带改动文件）。"""
+    import datetime
+    return {
+        "ok": True,
+        "machine": MACHINE,
+        "today": datetime.date.today().isoformat(),
+        "repos": {
+            "notes": scan_repo(ROOT, "notes"),
+            "lab": scan_repo(LAB_ROOT, "lab"),
+        },
     }
 
 
@@ -160,6 +221,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return
         if path == "/api/state":
             self._json(read_state())
+            return
+        if path == "/api/verify":
+            try:
+                self._json(verify())
+            except Exception as e:  # noqa: BLE001
+                self._json({"ok": False, "error": str(e)}, 500)
             return
         if path in ("/", "/index.html"):
             self.path = "/" + INDEX
