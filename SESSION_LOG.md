@@ -16,6 +16,13 @@
 
 ---
 
+## 2026-12-14 · 计划切换
+
+- 做了什么：计划从今天重排为 16 周，Windows 实验副本更新自检、启动与矩阵。旧日志保留供追溯。
+- 卡在哪：WSL 主副本与家用 GPU 尚待核对。下方旧日期和环境说明仅作历史。
+- 下一步：按 TODO 执行 D1，记录真实环境。计划更新不计作学习完成。
+- 需要另一台机器做的：12 月 19 日对照 Windows 和 WSL 的显存与驱动。
+
 ## 2026-12-03 工作电脑（0.5h）
 
 - **做了什么**：把单仓库拆成两个：本文档仓库 `ai-infra-notes`（`D:\infra`）+ 代码仓库 `ai-infra-lab`（`D:\infra-lab`，待推远端）。lab 骨架已提交：`requirements-*.txt`、`deploy/scripts/serve.sh`（100755）、`experiments/_template.md`。

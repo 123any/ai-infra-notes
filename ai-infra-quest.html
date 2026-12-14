@@ -3,448 +3,69 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>AI Infra 通关手册 · W1–W4 执行追踪</title>
-<style>
-  *{box-sizing:border-box}
-  :root{
-    --bg:#070a12; --p1:#0d1322; --p2:#151d33;
-    --line:rgba(120,160,255,.13);
-    --txt:#e8eeff; --dim:#8b9bc4; --dim2:#5f6d92;
-    --cyan:#38e8ff; --violet:#a16bff; --gold:#ffc857;
-    --green:#3ddc97; --red:#ff6b81; --orange:#ff9d5c;
-  }
-  html,body{margin:0;padding:0}
-  body{
-    background:
-      radial-gradient(1200px 620px at 12% -8%,rgba(74,120,255,.20),transparent 62%),
-      radial-gradient(900px 520px at 92% 2%,rgba(161,107,255,.17),transparent 56%),
-      var(--bg);
-    color:var(--txt);
-    font:14px/1.65 "Segoe UI",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
-    min-height:100vh;-webkit-font-smoothing:antialiased;
-  }
-  body::before{
-    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.35;
-    background-image:linear-gradient(rgba(120,160,255,.055) 1px,transparent 1px),
-                     linear-gradient(90deg,rgba(120,160,255,.055) 1px,transparent 1px);
-    background-size:44px 44px;
-    mask-image:radial-gradient(circle at 50% 0%,#000 20%,transparent 78%);
-  }
-  .wrap{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:0 18px 90px}
-
-  header{
-    position:sticky;top:0;z-index:30;backdrop-filter:blur(14px);
-    background:linear-gradient(180deg,rgba(7,10,18,.94),rgba(7,10,18,.72));
-    border-bottom:1px solid var(--line);margin:0 -18px;padding:12px 18px;
-  }
-  .hbar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;max-width:1080px;margin:0 auto}
-  .brand{display:flex;align-items:center;gap:10px;font-weight:800}
-  .brand .dot{width:10px;height:10px;border-radius:50%;background:var(--cyan);box-shadow:0 0 14px var(--cyan)}
-  .brand small{color:var(--dim);font-weight:600;letter-spacing:2px;font-size:10px;display:block;line-height:1.2}
-  .brand b{font-size:15px}
-  .lvlbox{flex:1;min-width:210px}
-  .lvltop{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin-bottom:5px}
-  .lvltop b{color:var(--txt);font-size:12.5px}
-  .bar{height:9px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}
-  .bar>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#38e8ff,#7c5cff 60%,#a16bff);transition:width .5s cubic-bezier(.2,.9,.3,1);box-shadow:0 0 16px rgba(56,232,255,.55)}
-  .chips{display:flex;gap:8px}
-  .chip{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:10px;padding:5px 11px;font-size:12.5px;font-weight:700}
-  .chip.coin{color:var(--gold)} .chip.fire{color:var(--orange)} .chip.ice{color:#7cd8ff}
-
-  nav{display:flex;gap:7px;overflow-x:auto;padding:14px 0 6px;scrollbar-width:none}
-  nav::-webkit-scrollbar{display:none}
-  .tab{white-space:nowrap;cursor:pointer;font-size:13px;font-weight:700;color:var(--dim);padding:8px 16px;border-radius:999px;border:1px solid transparent;background:rgba(255,255,255,.03);transition:.18s;user-select:none}
-  .tab:hover{color:var(--txt);background:rgba(255,255,255,.06)}
-  .tab.active{color:#fff;background:linear-gradient(135deg,rgba(56,232,255,.20),rgba(161,107,255,.24));border-color:rgba(120,180,255,.38);box-shadow:0 0 22px rgba(56,232,255,.14)}
-
-  .view{display:none;animation:fade .25s ease}
-  .view.on{display:block}
-  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-  .card{background:linear-gradient(180deg,var(--p2),var(--p1));border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
-  .card h3{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-  .sub{color:var(--dim);font-size:12.5px;margin:0 0 14px}
-  .btn{border:0;border-radius:10px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:12.5px;transition:.16s;font-family:inherit}
-  .btn:hover{transform:translateY(-1px)} .btn:active{transform:none}
-  .btn.lite{background:rgba(56,232,255,.10);color:#7ce9ff;border:1px solid rgba(56,232,255,.30)}
-  .btn.lite:hover{background:rgba(56,232,255,.18)}
-  .btn.pro{background:linear-gradient(135deg,#6d4dff,#a16bff);color:#fff;box-shadow:0 5px 16px rgba(140,90,255,.35)}
-  .btn.gold{background:linear-gradient(135deg,#ffb340,#ffd479);color:#2a1c00;box-shadow:0 5px 16px rgba(255,180,60,.28)}
-  .btn.ghost{background:rgba(255,255,255,.05);color:var(--dim);border:1px solid var(--line)}
-  .btn.ghost:hover{color:var(--txt)}
-  .btn:disabled{opacity:.42;cursor:not-allowed;transform:none!important}
-
-  /* 今日：落后播报 */
-  .alert{border-radius:14px;padding:14px 16px;margin-bottom:14px;display:flex;gap:13px;align-items:center;flex-wrap:wrap;border:1px solid}
-  .alert.warn{background:linear-gradient(135deg,rgba(255,157,92,.12),rgba(255,107,129,.07));border-color:rgba(255,157,92,.34)}
-  .alert.ok{background:linear-gradient(135deg,rgba(61,220,151,.11),rgba(56,232,255,.07));border-color:rgba(61,220,151,.34)}
-  .alert .at{font-size:17px;font-weight:800;line-height:1.25}
-  .alert .as{font-size:12.3px;color:var(--dim);margin-top:3px}
-
-  .hero{background:linear-gradient(135deg,rgba(56,232,255,.10),rgba(161,107,255,.13));border:1px solid rgba(120,180,255,.22);border-radius:16px;padding:18px;margin-bottom:14px}
-  .hero .big{font-size:23px;font-weight:800;line-height:1.25}
-  .hero .big span{background:linear-gradient(135deg,#38e8ff,#a16bff);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .hero .note{color:var(--dim);font-size:12.5px;margin-top:5px}
-  .hero .meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}
-  .tag{font-size:11.5px;font-weight:800;padding:4px 10px;border-radius:8px;border:1px solid;letter-spacing:.3px}
-  .tag.d{color:#9fb6e8;border-color:rgba(120,160,255,.3);background:rgba(120,160,255,.1)}
-  .tag.w{color:#7ce9ff;border-color:rgba(56,232,255,.3);background:rgba(56,232,255,.09)}
-  .tag.h{color:var(--orange);border-color:rgba(255,157,92,.35);background:rgba(255,157,92,.1)}
-  .tag.wk{color:#c5a8ff;border-color:rgba(161,107,255,.3);background:rgba(161,107,255,.11)}
-
-  .deliver{margin-top:11px;padding:10px 13px;border-radius:10px;background:rgba(61,220,151,.08);border:1px solid rgba(61,220,151,.24);font-size:12.4px;color:#9df0c8}
-  .deliver b{color:var(--green);font-weight:800;margin-right:6px;letter-spacing:.5px}
-
-  .task{display:flex;gap:14px;align-items:flex-start;padding:13px 14px;border-radius:13px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.055);border-left:3px solid rgba(120,160,255,.25);margin-bottom:10px;transition:.2s}
-  .task.done{border-left-color:var(--green);background:rgba(61,220,151,.055)}
-  .task .tmain{flex:1;min-width:0}
-  .task .ttitle{font-weight:700;font-size:13.5px}
-  .task .tdesc{font-size:12.2px;color:var(--dim);margin-top:5px;line-height:1.55}
-  .task .tdesc b{font-weight:800;font-size:11px;padding:1px 6px;border-radius:5px;margin-right:6px;letter-spacing:.5px}
-  .task .tdesc.lite b{color:#7ce9ff;background:rgba(56,232,255,.13)}
-  .task .tdesc.pro b{color:#c5a8ff;background:rgba(161,107,255,.16)}
-  .tact{display:flex;flex-direction:column;gap:6px;min-width:96px}
-  .badge-done{font-size:11px;font-weight:800;color:var(--green);text-align:center;padding:5px 8px;border-radius:8px;background:rgba(61,220,151,.12);border:1px solid rgba(61,220,151,.28);white-space:nowrap}
-
-  /* 收工三件事 */
-  .wrap3{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:9px}
-  .wchk{display:flex;gap:10px;align-items:flex-start;padding:11px 13px;border-radius:11px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06);cursor:pointer;transition:.16s}
-  .wchk:hover{border-color:rgba(120,180,255,.3)}
-  .wchk.on{background:rgba(61,220,151,.09);border-color:rgba(61,220,151,.35)}
-  .wchk .bx{width:18px;height:18px;flex:0 0 18px;border-radius:5px;border:1.5px solid rgba(140,170,220,.5);display:grid;place-items:center;font-size:12px;font-weight:900;color:#04131a;margin-top:1px}
-  .wchk.on .bx{background:var(--green);border-color:var(--green)}
-  .wchk .wt{font-size:12.5px;font-weight:700;line-height:1.45}
-  .wchk .wd{font-size:11.3px;color:var(--dim2);margin-top:2px}
-
-  .toolrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px}
-  .timer{font-variant-numeric:tabular-nums;font-weight:800;font-size:20px;letter-spacing:1px;color:var(--cyan)}
-
-  /* 关卡地图 */
-  .weekhead{display:flex;align-items:center;gap:12px;margin:26px 0 12px;flex-wrap:wrap}
-  .weekhead .wtag{font-size:11px;font-weight:800;letter-spacing:1.5px;color:#7ce9ff;background:rgba(56,232,255,.10);border:1px solid rgba(56,232,255,.25);padding:4px 10px;border-radius:7px;white-space:nowrap}
-  .weekhead .wtitle{font-size:14px;font-weight:800}
-  .weekhead .wline{flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent);min-width:20px}
-  .weekhead .wpct{font-size:12px;color:var(--dim);white-space:nowrap}
-
-  details.stage{background:linear-gradient(180deg,var(--p2),var(--p1));border:1px solid var(--line);border-radius:15px;margin-bottom:11px;overflow:hidden;transition:.2s}
-  details.stage[open]{border-color:rgba(120,180,255,.28);box-shadow:0 8px 30px rgba(0,0,0,.35)}
-  details.stage.cleared{border-color:rgba(61,220,151,.30)}
-  details.stage>summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;align-items:center;gap:12px}
-  details.stage>summary::-webkit-details-marker{display:none}
-  .numsq{width:36px;height:36px;flex:0 0 36px;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:12.5px;background:rgba(120,160,255,.10);border:1px solid rgba(120,160,255,.22);color:#9fb6e8}
-  .cleared .numsq{background:rgba(61,220,151,.14);border-color:rgba(61,220,151,.35);color:var(--green)}
-  .sname{flex:1;min-width:0}
-  .sname .st{font-weight:700;font-size:13.5px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-  .sname .sb{font-size:11.8px;color:var(--dim2);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .ring{width:42px;height:42px;flex:0 0 42px;position:relative}
-  .ring svg{transform:rotate(-90deg)}
-  .ring .rt{position:absolute;inset:0;display:grid;place-items:center;font-size:10.5px;font-weight:800;color:var(--dim)}
-  .stagebody{padding:0 16px 16px}
-  .daygoal{font-size:12.6px;color:#bccbe8;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.03);border-left:2px solid rgba(56,232,255,.35);margin-bottom:11px}
-
-  .boss{margin-top:6px;padding:14px;border-radius:12px;background:linear-gradient(135deg,rgba(255,107,129,.10),rgba(255,200,87,.07));border:1px dashed rgba(255,107,129,.38)}
-  .boss .bt{font-weight:800;font-size:13px;color:#ff9db0;display:flex;align-items:center;gap:7px}
-  .boss .bd{font-size:12.2px;color:var(--dim);margin:7px 0 10px}
-  .boss ul{margin:0 0 12px;padding-left:18px;color:#c9d6ee;font-size:12.2px;line-height:1.8}
-  .boss li::marker{color:rgba(255,157,92,.8)}
-  .boss.done{background:linear-gradient(135deg,rgba(61,220,151,.10),rgba(56,232,255,.06));border-color:rgba(61,220,151,.4)}
-  .boss.done .bt{color:var(--green)}
-
-  /* 成就 / 商店 / 表 */
-  .agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:11px}
-  .ach{position:relative;padding:15px 12px;border-radius:13px;text-align:center;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06);transition:.2s}
-  .ach .ai{font-size:26px;filter:grayscale(1) opacity(.3);transition:.3s}
-  .ach .an{font-weight:800;font-size:12.8px;margin-top:7px;color:var(--dim2)}
-  .ach .ad{font-size:10.8px;color:var(--dim2);margin-top:3px;line-height:1.45;opacity:.85}
-  .ach.un{border-color:rgba(255,200,87,.38);background:linear-gradient(180deg,rgba(255,200,87,.10),rgba(255,200,87,.02))}
-  .ach.un .ai{filter:none;transform:scale(1.06)}
-  .ach.un .an{color:var(--gold)} .ach.un .ad{color:#c9b68a;opacity:1}
-  .ach.un::after{content:"✓";position:absolute;top:8px;right:10px;font-size:11px;font-weight:900;color:var(--green)}
-
-  .shopgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:11px}
-  .item{padding:14px;border-radius:13px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;gap:8px}
-  .item .ii{font-size:22px} .item .in{font-weight:800;font-size:13px} .item .ic{font-size:11.5px;color:var(--dim2)}
-  .item .ip{display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:6px}
-  .item .cost{font-weight:800;color:var(--gold);font-size:13px}
-  .item.afford{border-color:rgba(255,200,87,.28)}
-
-  table{width:100%;border-collapse:collapse;font-size:12.3px}
-  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:top}
-  th{color:var(--dim2);font-weight:700;font-size:11px;letter-spacing:.6px;text-transform:uppercase}
-  td.num{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
-  .neg{color:var(--red)} .pos{color:var(--green)}
-
-  .statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:10px;margin-bottom:14px}
-  .stat{padding:13px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);text-align:center}
-  .stat .v{font-size:20px;font-weight:800;line-height:1.1}
-  .stat .k{font-size:11px;color:var(--dim2);margin-top:4px}
-  .stat.hi .v{background:linear-gradient(135deg,#38e8ff,#a16bff);-webkit-background-clip:text;background-clip:text;color:transparent}
-
-  .bar7{display:flex;gap:8px;align-items:flex-end;height:78px;padding:6px 0}
-  .bar7 .b{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end}
-  .bar7 .b .bf{width:100%;max-width:34px;border-radius:6px 6px 3px 3px;background:linear-gradient(180deg,#38e8ff,rgba(56,232,255,.22));min-height:3px;transition:.4s}
-  .bar7 .b .bl{font-size:10px;color:var(--dim2)}
-
-  textarea,input[type=text],select{width:100%;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:10px 12px;font:13px/1.6 inherit;outline:none;transition:.16s}
-  textarea:focus,input[type=text]:focus,select:focus{border-color:rgba(56,232,255,.45);box-shadow:0 0 0 3px rgba(56,232,255,.08)}
-  textarea{resize:vertical;min-height:62px}
-  .q{margin-bottom:13px}
-  .q label{display:block;font-size:12.3px;font-weight:700;color:#b9c8ea;margin-bottom:6px}
-  .qhint{font-size:11.2px;color:var(--dim2);font-weight:400;margin-top:3px}
-
-  .rules li{margin-bottom:10px;color:#c3cfe8;font-size:12.8px;line-height:1.7}
-  .rules b{color:var(--txt)}
-  .rules code{font-family:ui-monospace,Consolas,monospace;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:11.5px;color:#9fe8ff}
-
-  #toasts{position:fixed;right:16px;bottom:16px;z-index:90;display:flex;flex-direction:column;gap:9px;align-items:flex-end;pointer-events:none}
-  .toast{padding:11px 16px;border-radius:12px;font-size:13px;font-weight:700;background:rgba(18,26,45,.96);border:1px solid rgba(120,180,255,.30);box-shadow:0 10px 34px rgba(0,0,0,.55);backdrop-filter:blur(10px);animation:tin .32s cubic-bezier(.2,.9,.3,1);max-width:340px;line-height:1.5}
-  .toast.good{border-color:rgba(61,220,151,.45);color:#8ef0c4}
-  .toast.gold{border-color:rgba(255,200,87,.45);color:#ffd88a}
-  .toast.bad{border-color:rgba(255,107,129,.45);color:#ff9fae}
-  @keyframes tin{from{opacity:0;transform:translateX(30px) scale(.96)}to{opacity:1;transform:none}}
-  .toast.out{animation:tout .3s ease forwards}
-  @keyframes tout{to{opacity:0;transform:translateX(30px)}}
-
-  #overlay{position:fixed;inset:0;z-index:100;display:none;place-items:center;background:rgba(4,6,12,.80);backdrop-filter:blur(7px);padding:20px}
-  #overlay.on{display:grid}
-  .modal{text-align:center;padding:34px 40px;border-radius:22px;max-width:420px;background:linear-gradient(180deg,#1a2340,#0d1322);border:1px solid rgba(255,200,87,.35);box-shadow:0 0 90px rgba(161,107,255,.35);animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
-  @keyframes pop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
-  .modal .ml{font-size:11px;letter-spacing:4px;color:var(--gold);font-weight:800}
-  .modal .mn{font-size:28px;font-weight:800;margin:10px 0 4px;background:linear-gradient(135deg,#38e8ff,#a16bff);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .modal .ms{color:var(--dim);font-size:13px;margin-bottom:22px}
-
-  .conf{position:fixed;top:-14px;width:9px;height:14px;z-index:99;pointer-events:none;border-radius:2px;animation:fall linear forwards}
-  @keyframes fall{to{transform:translateY(105vh) rotate(760deg);opacity:0}}
-
-  /* 知识点 / 考核面板 */
-  #study{position:fixed;inset:0;z-index:95;display:none;background:rgba(4,6,12,.86);backdrop-filter:blur(8px);padding:24px 16px;overflow:auto}
-  #study.on{display:block}
-  .studysheet{max-width:760px;margin:10px auto 40px;background:linear-gradient(180deg,#151d33,#0d1322);border:1px solid rgba(120,180,255,.3);border-radius:18px;box-shadow:0 30px 80px rgba(0,0,0,.6);overflow:hidden;animation:pop .3s ease}
-  .sh-head{padding:20px 22px 16px;border-bottom:1px solid var(--line);position:relative;padding-right:60px}
-  .sh-kicker{font-size:11px;letter-spacing:2px;color:var(--cyan);font-weight:800}
-  .sh-head h2{margin:6px 0 4px;font-size:19px;line-height:1.35}
-  .sh-sub{font-size:12.3px;color:var(--dim)}
-  .sh-close{position:absolute;right:16px;top:16px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--dim);width:32px;height:32px;border-radius:10px;cursor:pointer;font-size:14px;font-family:inherit}
-  .sh-close:hover{color:var(--txt);border-color:rgba(120,180,255,.4)}
-  .sh-body{padding:18px 22px}
-  .klabel{font-size:11.5px;font-weight:800;letter-spacing:1.6px;color:var(--dim2);margin:0 0 10px}
-  .kitem{display:flex;gap:10px;padding:11px 13px;border-radius:11px;background:rgba(56,232,255,.05);border:1px solid rgba(56,232,255,.16);margin-bottom:8px;font-size:12.8px;line-height:1.68;color:#cfe0ff}
-  .kitem i{font-style:normal;color:var(--cyan);font-weight:800;flex:0 0 auto}
-  .qcard{padding:14px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);margin-bottom:11px}
-  .qcard .qt{font-size:13px;font-weight:700;margin-bottom:9px;line-height:1.55}
-  .opt{display:flex;gap:9px;align-items:flex-start;padding:8px 10px;border-radius:9px;cursor:pointer;font-size:12.6px;color:#c3cfe8;border:1px solid transparent;transition:.14s;margin-bottom:2px}
-  .opt:hover{background:rgba(255,255,255,.04)}
-  .opt input{margin-top:3px;accent-color:#38e8ff;flex:0 0 auto}
-  .opt.right{border-color:rgba(61,220,151,.5);background:rgba(61,220,151,.10);color:#a9f2cd}
-  .opt.wrong{border-color:rgba(255,107,129,.5);background:rgba(255,107,129,.10);color:#ffb3be}
-  .why{font-size:12px;color:#9fb6e8;margin-top:9px;padding-top:9px;border-top:1px dashed rgba(255,255,255,.12);line-height:1.6}
-  .sh-foot{padding:14px 22px 20px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-  .passnote{font-size:12.5px;font-weight:800}
-  .studyrow{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:4px;padding-top:12px;border-top:1px dashed rgba(255,255,255,.08)}
-
-  /* 今日目标卡 + 三把锁 */
-  .targetcard{background:linear-gradient(135deg,rgba(56,232,255,.09),rgba(161,107,255,.13));border:1px solid rgba(120,180,255,.26)}
-  .tkick{font-size:11.5px;font-weight:800;letter-spacing:1.6px;color:#7ce9ff}
-  .targetcard h2{margin:8px 0;font-size:21px;line-height:1.35}
-  .tgoal{font-size:13.8px;color:#cfdcf8;line-height:1.8;margin:0 0 12px}
-  .locks{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:9px;margin:12px 0}
-  .lock{padding:11px 13px;border-radius:11px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.10);font-size:12.5px;font-weight:800;color:var(--dim);transition:.2s}
-  .lock small{display:block;font-weight:500;font-size:11px;color:var(--dim2);margin-top:4px;line-height:1.5}
-  .lock.on{color:var(--green);border-color:rgba(61,220,151,.40);background:rgba(61,220,151,.10);box-shadow:0 0 18px rgba(61,220,151,.10)}
-  .lock.on small{color:#82d3ac}
-  .verdict{margin-top:6px;padding:11px 13px;border-radius:11px;font-size:13px;font-weight:800;background:rgba(255,255,255,.04);border:1px dashed rgba(255,255,255,.16);line-height:1.6}
-  .verdict.pro{color:var(--gold);border-color:rgba(255,200,87,.45);background:rgba(255,200,87,.08)}
-  .verdict.lite{color:var(--green);border-color:rgba(61,220,151,.40);background:rgba(61,220,151,.08)}
-  .verdict.none{color:var(--dim)}
-
-  .taskrow{display:flex;gap:12px;align-items:center;padding:13px 14px;border-radius:12px;background:rgba(255,255,255,.028);border:1px solid rgba(255,255,255,.06);margin-bottom:9px;cursor:pointer;transition:.16s}
-  .taskrow:hover{background:rgba(255,255,255,.055);border-color:rgba(120,180,255,.32);transform:translateX(2px)}
-  .taskrow .ti{width:26px;height:26px;flex:0 0 26px;border-radius:8px;display:grid;place-items:center;font-size:12px;font-weight:800;background:rgba(120,160,255,.12);color:#9fb6e8}
-  .taskrow .tb{flex:1;min-width:0}
-  .taskrow .tt{font-weight:700;font-size:13.3px}
-  .taskrow .ts{font-size:11.6px;color:var(--dim2);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .taskrow .arrow{color:var(--dim2);font-size:18px;font-weight:800;flex:0 0 auto}
-  .lvdot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:rgba(255,255,255,.18)}
-  .lvdot.pro{background:var(--gold);box-shadow:0 0 8px rgba(255,200,87,.7)}
-  .lvdot.lite{background:var(--green);box-shadow:0 0 8px rgba(61,220,151,.6)}
-
-  /* 长期路线图 */
-  .roadhero{background:linear-gradient(135deg,rgba(56,232,255,.10),rgba(161,107,255,.14));border:1px solid rgba(120,180,255,.26);border-radius:16px;padding:18px;margin-bottom:14px}
-  .roadhero h2{margin:6px 0 6px;font-size:20px}
-  .roadstrip{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
-  .rstep{flex:1;min-width:88px;padding:8px 9px;border-radius:10px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.09);text-align:center}
-  .rstep .rc{font-size:10.5px;font-weight:800;letter-spacing:1px;color:var(--dim2)}
-  .rstep .rn{font-size:11.5px;font-weight:700;color:var(--dim);margin-top:2px;line-height:1.3}
-  .rstep.done{background:rgba(61,220,151,.12);border-color:rgba(61,220,151,.35)}
-  .rstep.done .rc,.rstep.done .rn{color:var(--green)}
-  .rstep.now{background:rgba(56,232,255,.14);border-color:rgba(56,232,255,.45);box-shadow:0 0 18px rgba(56,232,255,.15)}
-  .rstep.now .rc,.rstep.now .rn{color:#7ce9ff}
-  .stagecard{background:linear-gradient(180deg,var(--p2),var(--p1));border:1px solid var(--line);border-radius:15px;margin-bottom:11px;overflow:hidden}
-  .stagecard.now{border-color:rgba(56,232,255,.38)}
-  .stagecard.done{border-color:rgba(61,220,151,.32)}
-  .stagecard>summary{list-style:none;cursor:pointer;padding:15px 17px;display:flex;align-items:center;gap:13px}
-  .stagecard>summary::-webkit-details-marker{display:none}
-  .mcode{width:44px;height:44px;flex:0 0 44px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:13px;background:rgba(120,160,255,.10);border:1px solid rgba(120,160,255,.22);color:#9fb6e8}
-  .stagecard.done .mcode{background:rgba(61,220,151,.14);border-color:rgba(61,220,151,.35);color:var(--green)}
-  .stagecard.now .mcode{background:rgba(56,232,255,.14);border-color:rgba(56,232,255,.4);color:#7ce9ff}
-  .mname{flex:1;min-width:0}
-  .mname .mt{font-weight:800;font-size:14px}
-  .mname .ms{font-size:11.8px;color:var(--dim2);margin-top:3px}
-  .klist{margin:0}
-  .krow{display:flex;gap:9px;align-items:flex-start;padding:8px 11px;border-radius:9px;background:rgba(255,255,255,.025);margin-bottom:6px;font-size:12.5px;line-height:1.6}
-  .krow .kb{flex:0 0 auto;font-size:10px;font-weight:800;padding:1px 6px;border-radius:5px;margin-top:2px;letter-spacing:.5px}
-  .krow .kb.must{color:#ff9db0;background:rgba(255,107,129,.14);border:1px solid rgba(255,107,129,.3)}
-  .krow .kb.know{color:#9fb6e8;background:rgba(120,160,255,.12);border:1px solid rgba(120,160,255,.24)}
-  .krow input{accent-color:#3ddc97;margin-top:3px;flex:0 0 auto;cursor:pointer}
-  .krow.known{opacity:.42}
-  .krow.known span:last-child{text-decoration:line-through}
-  .kmeta{font-size:11.5px;color:var(--dim2);margin:-4px 0 10px}
-  .kchip{display:inline-block;font:700 10.5px/1.6 ui-monospace,Consolas,monospace;padding:0 6px;border-radius:5px;background:rgba(120,160,255,.14);border:1px solid rgba(120,160,255,.28);color:#9fb6e8;margin:4px 5px 0 0}
-  .kidbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:12px;color:var(--dim)}
-  .kuse{font-size:11px;color:var(--dim2);margin-top:3px}
-  .gate{padding:12px 14px;border-radius:11px;background:rgba(255,200,87,.07);border:1px solid rgba(255,200,87,.25);margin-top:10px}
-  .gate .gt{font-size:12.5px;font-weight:800;color:var(--gold);margin-bottom:7px}
-  .gate ul{margin:0;padding-left:17px;font-size:12.3px;color:#d8cbaa;line-height:1.8}
-  .debt{font-size:12px;color:#ff9fae;margin-top:9px;padding:9px 12px;border-radius:9px;background:rgba(255,107,129,.07);border:1px solid rgba(255,107,129,.2)}
-  .longbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:11px;padding:9px 12px;border-radius:10px;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.08);font-size:12.2px;color:var(--dim)}
-  .longbar b{color:#7ce9ff}
-
-  pre.cmd{background:rgba(0,0,0,.45);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:12.5px/1.7 ui-monospace,Consolas,monospace;color:#9fe8ff;overflow-x:auto;margin:8px 0}
-  .gitstat{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:14px}
-  .gitem{padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07)}
-  .gitem .gk{font-size:10.5px;letter-spacing:1.2px;color:var(--dim2);font-weight:800}
-  .gitem .gv{font-size:15px;font-weight:800;margin-top:4px;word-break:break-all}
-  .mono{font-family:ui-monospace,Consolas,monospace}
-  .sha{color:var(--cyan);font-family:ui-monospace,Consolas,monospace;font-weight:700}
-  .xy{font-family:ui-monospace,Consolas,monospace;font-weight:800;font-size:11.5px}
-  .xy.m{color:var(--gold)} .xy.a{color:var(--green)} .xy.d{color:var(--red)} .xy.u{color:var(--dim)}
-  .daychip{display:inline-block;font-size:10.5px;font-weight:800;padding:1px 7px;border-radius:6px;background:rgba(61,220,151,.13);border:1px solid rgba(61,220,151,.3);color:#9df0c8;margin-left:6px}
-
-  @media(max-width:620px){
-    .task{flex-direction:column}
-    .tact{flex-direction:row;width:100%}
-    .tact .btn{flex:1}
-    header{margin:0 -18px;padding:10px 14px}
-    .hero .big{font-size:20px}
-  }
-</style>
+<title>Infra Notes · AI 推理学习手册</title>
+<link rel="stylesheet" href="study/paper.css">
 </head>
 <body>
-<div class="wrap">
-
-  <header>
-    <div class="hbar">
-      <div class="brand">
-        <div class="dot"></div>
-        <div><small>AI INFRA · W1–W4</small><b>执行追踪</b></div>
+<header>
+  <div class="mast">
+    <button class="brand" data-act="home" aria-label="Infra Notes 今日学习">
+      <svg width="34" height="36" viewBox="0 0 38 38" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+        <path d="m4 25 15 8 15-8-15-8Z" fill="#fffcf4"/><path d="m4 19 15 8 15-8-15-8Z" fill="#fffcf4"/>
+        <path d="m4 13 15 8 15-8-15-8Z" fill="#f38650"/><path d="m16 13 3 1.6 3-1.6-3-1.6Z" fill="#25251f"/>
+      </svg>Infra Notes
+    </button>
+    <nav aria-label="主导航">
+      <button class="tab active" data-act="home" data-tab="today">今日学习</button>
+      <button class="tab" data-act="tab" data-tab="map">课程目录</button>
+      <button class="tab" data-act="tab" data-tab="road">知识手册</button>
+      <button class="tab" data-act="tab" data-tab="review">学习记录</button>
+    </nav>
+    <details id="extras"><summary aria-label="更多工具">•••</summary>
+      <div class="popup">
+        <button data-act="tab" data-tab="ach">成就与等级</button>
+        <button data-act="tab" data-tab="shop">我的奖励</button>
+        <button data-act="tab" data-tab="repo">仓库状态</button>
+        <button data-act="tab" data-tab="rules">学习规则</button>
+        <button data-act="export">导出进度</button>
       </div>
-      <div class="lvlbox">
-        <div class="lvltop">
-          <span><b id="lvName">Lv.1 环境观察员</b></span>
-          <span id="lvXp">0 / 90 XP</span>
-        </div>
-        <div class="bar"><i id="lvBar" style="width:0%"></i></div>
-      </div>
-      <div class="chips">
-        <div class="chip fire">🔥<span id="stStreak">0</span>天</div>
-        <div class="chip coin">🪙<span id="stCoins">0</span></div>
-        <div class="chip ice">🧊<span id="stFreeze">0</span></div>
-      </div>
-    </div>
-  </header>
-
-  <nav id="tabs">
-    <div class="tab active" data-act="tab" data-tab="today">今日</div>
-    <div class="tab" data-act="tab" data-tab="road">长期路线</div>
-    <div class="tab" data-act="tab" data-tab="map">28 天 · 85 任务</div>
-    <div class="tab" data-act="tab" data-tab="ach">成就</div>
-    <div class="tab" data-act="tab" data-tab="shop">奖励</div>
-    <div class="tab" data-act="tab" data-tab="review">复盘与记录</div>
-    <div class="tab" data-act="tab" data-tab="repo">仓库</div>
-    <div class="tab" data-act="tab" data-tab="rules">规则</div>
-  </nav>
-
-  <!-- ========== TODAY ========== -->
-  <section class="view on" id="view-today">
-    <div id="syncBanner"></div>
-    <div id="lagBanner"></div>
-
-    <div class="card targetcard">
-      <div class="tkick" id="tKick">—</div>
-      <h2 id="tTitle">—</h2>
-      <p class="tgoal" id="tGoal">—</p>
-      <div class="meta" id="tMeta"></div>
-      <div class="locks" id="tLocks"></div>
-      <div class="kidbar" id="tKids"></div>
-      <div class="verdict none" id="tVerdict">正在核对仓库…</div>
-      <div class="longbar" id="tLong"></div>
-      <div class="toolrow">
-        <button class="btn lite" data-act="recheck">⟳ 重新核对仓库</button>
-        <button class="btn ghost" data-act="study" data-id="" id="tQuizBtn">📖 知识点 / 考核</button>
-        <button class="btn gold" data-act="sample" data-id="" id="tSampleBtn">📄 产出物样例</button>
-        <button class="btn ghost" data-act="skipToday">😴 今天不学 · 顺延一天</button>
-        <span style="font-size:11.5px;color:var(--dim2)" id="tSyncInfo"></span>
-      </div>
-    </div>
-
-    <div class="card">
-      <h3>📋 今天要做的事 <span style="font-size:11px;color:var(--dim2);font-weight:600">点开看具体怎么做</span></h3>
-      <p class="sub">不用你打分。页面自己看：仓库里有没有产出文件、今天之后有没有 commit、考核答对几题 —— 三样凑齐就是进阶。</p>
-      <div id="tTasks"></div>
-      <div class="toolrow">
-        <button class="btn gold" data-act="rescue">🚑 只有 45 分钟 · 抢救版</button>
-        <button class="btn ghost" data-act="blocked">🆘 卡住了（记一笔）</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <h3>📦 收工三件事 <span style="font-size:11px;color:var(--dim2);font-weight:600">手册铁律 3，缺一件今天不算收工</span></h3>
-      <p class="sub">三件全勾 +10 XP。这不是形式，是让明天的你能接上今天。</p>
-      <div class="wrap3" id="wrapBox"></div>
-    </div>
-
-    <div class="card">
-      <h3>📈 总进度</h3>
-      <div class="statgrid" id="progStats"></div>
-      <div class="bar" style="height:12px"><i id="progBar" style="width:0%"></i></div>
-      <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--dim);margin-top:7px">
-        <span id="progLeft">—</span><span id="progRight">—</span>
-      </div>
-    </div>
-  </section>
-
-  <!-- ========== ROADMAP ========== -->
-  <section class="view" id="view-road">
-    <div id="roadBody"></div>
-  </section>
-
-  <!-- ========== MAP ========== -->
+    </details>
+  </div>
+</header>
+<main class="wrap">
+  <div id="syncBanner"></div>
+  <section class="view on" id="view-today"><div id="reader"></div></section>
   <section class="view" id="view-map">
-    <div class="card" style="padding:14px 18px">
-      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:12.3px;color:var(--dim)">
-        <span class="tag d">28 天</span>
-        <span class="tag d">85 个任务</span>
-        <span class="tag h">🏠 = 必须在家里的 Y9000P 上做</span>
-        <span class="tag">💻 = 工作电脑也能做</span>
-      </div>
-      <p class="sub" style="margin:10px 0 0">每个任务下面那排小标签（<span class="kchip">M0-6</span>）就是它服务的知识点编号，点任务能看到首学日与后面哪几天会复用。</p>
-    </div>
+    <div class="intro"><h1>课程目录</h1><p id="progressLine"></p></div>
+    <div class="bar"><i id="totalbar"></i></div>
+    <div class="search"><input id="findDay" type="search" placeholder="搜索天数、任务或文件名" aria-label="搜索课程"><button class="btn" data-act="locate">定位当前课</button></div>
     <div id="mapBody"></div>
   </section>
-
+  <section class="view" id="view-road">
+    <div class="intro"><h1>知识手册</h1><p>按主题查概念、操作示例和对应课程。</p></div>
+    <div class="search"><input id="findTerm" type="search" placeholder="查找术语，例如 WSL、KV、限流" aria-label="搜索知识点"></div>
+    <div id="roadBody"></div>
+  </section>
   <!-- ========== ACH ========== -->
   <section class="view" id="view-ach">
+    <div class="intro"><h1>我的成就</h1></div>
     <div class="card">
-      <h3>🏅 成就</h3>
+      <div class="between"><b id="lvName"></b><span id="lvXp"></span></div>
+      <div class="bar"><i id="lvBar"></i></div>
+      <p>连续学习 <b id="stStreak"></b> 天　 ·　金币 <b id="stCoins"></b>　 ·　冻结卡 <b id="stFreeze"></b></p>
+    </div>
+    <div class="card">
+      <h3>成就</h3>
       <p class="sub" id="achCount">—</p>
       <div class="agrid" id="achGrid"></div>
     </div>
   </section>
 
   <!-- ========== SHOP ========== -->
-  <section class="view" id="view-shop">
+  <section class="view" id="view-shop"><div class="intro"><h1>我的奖励</h1><p id="balance"></p></div>
     <div class="card">
-      <h3>🛒 奖励</h3>
-      <p class="sub">金币只兑换下面这些。**兑换了必须真兑现** —— 否则金币变数字，整个正反馈就断了。</p>
+      <h3>奖励</h3>
+      <p class="sub">可添加自己的奖励，也可以直接选择下方选项。</p>
       <div class="shopgrid" id="shopGrid"></div>
       <div class="toolrow" style="margin-top:14px">
         <button class="btn ghost" data-act="addReward">＋ 添加自定义奖励</button>
@@ -452,15 +73,17 @@
       </div>
     </div>
     <div class="card">
-      <h3>🧾 兑换记录</h3>
+      <h3>兑换记录</h3>
       <div style="overflow-x:auto"><table id="redeemTable"><thead><tr><th>时间</th><th>奖励</th><th style="text-align:right">花费</th></tr></thead><tbody></tbody></table></div>
     </div>
   </section>
 
   <!-- ========== REVIEW ========== -->
   <section class="view" id="view-review">
+    <div class="intro"><h1>学习记录</h1><p>随手记下的内容只存在学习进度中，未写入你的 Markdown 文件。</p></div>
+    <div class="card"><h3>随课笔记</h3><div id="journal"></div></div>
     <div class="card">
-      <h3>📝 周复盘 <span style="font-size:11px;color:var(--dim2);font-weight:600">对应 templates/weekly-review.md</span></h3>
+      <h3>周复盘 <span style="font-size:11px;color:var(--dim2);font-weight:600">对应 templates/weekly-review.md</span></h3>
       <p class="sub" id="weekLabel">—</p>
 
       <div class="q">
@@ -468,12 +91,12 @@
         <textarea id="rv1" placeholder="计划：D1–D7 全过；实际：只做了 D1–D4，D5 被加班吃掉"></textarea>
       </div>
       <div class="q">
-        <label>2. 三个产出物 <span class="qhint">必须是可提交的东西：文件、脚本、文档。没有产出的学习不算进度。</span></label>
+        <label>2. 核心成果与证据 <span class="qhint">写一项可验证的结果即可，个人材料留在仓库外。</span></label>
         <textarea id="rv2" placeholder="1. notes/linux.md（含两台机器的真实环境事实）&#10;2. lab/env-check.sh v1.0&#10;3. troubleshooting/001-port-conflict.md"></textarea>
       </div>
       <div class="q">
         <label>3. 卡住的点 <span class="qhint">技术问题还是动力问题？下周怎么解决</span></label>
-        <textarea id="rv3" placeholder="技术：WSL GPU 直通报错 dxg → 更新 Windows 驱动后解决&#10;动力：D5 那天不想开电脑，因为任务写着"网络基础"太抽象"></textarea>
+        <textarea id="rv3" placeholder="技术：WSL GPU 直通报错 dxg → 更新 Windows 驱动后解决&#10;动力：D4 网络定位缺少第一步"></textarea>
       </div>
       <div class="q">
         <label>4. 新增的「能讲清楚」清单 <span class="qhint">不看资料能讲 2 分钟才算</span></label>
@@ -481,52 +104,52 @@
       </div>
       <div class="q">
         <label>5. 下周唯一必须完成的事 <span class="qhint">只写一件，写多了等于没写</span></label>
-        <textarea id="rv5" placeholder="把 W1 的 10 条验收清单做到全绿"></textarea>
+        <textarea id="rv5" placeholder="跑通首个量化模型并记录实际设备分配"></textarea>
       </div>
 
       <div class="toolrow">
         <button class="btn pro" data-act="saveReview">保存本周复盘</button>
-        <button class="btn ghost" data-act="exportReview">下载为 notes/weekly/W01.md</button>
+        <button class="btn ghost" data-act="exportReview">下载本周 Markdown</button>
         <span style="color:var(--dim2);font-size:11.5px" id="rvHint"></span>
       </div>
     </div>
 
     <div class="card">
-      <h3>🆘 卡点记录 <span style="font-size:11px;color:var(--dim2);font-weight:600">对应 notes/blocked.md</span></h3>
-      <p class="sub">手册铁律 2：卡住超过 15 分钟就记一行，先绕过。记下来不是认输，是把它从脑子里挪到纸上。</p>
+      <h3>卡点记录 <span style="font-size:11px;color:var(--dim2);font-weight:600">对应 notes/blocked.md</span></h3>
+      <p class="sub">卡住超过 30 分钟就记一行，先绕过。记下来不是认输，是把它从脑子里挪到纸上。</p>
       <div style="overflow-x:auto"><table id="blockedTable"><thead><tr><th>时间</th><th>卡在哪</th><th></th></tr></thead><tbody></tbody></table></div>
     </div>
 
     <div class="card">
-      <h3>🧊 滑档记录</h3>
-      <p class="sub">不是追责，是找规律：滑档集中在哪几天、哪个原因。周末一看就清楚。</p>
+      <h3>未学习记录</h3>
+      <p class="sub">记录影响学习的原因，周末挑一个可以改善的地方。</p>
       <div style="overflow-x:auto"><table id="penTable"><thead><tr><th>日期</th><th>类型</th><th style="text-align:right">金币</th><th style="min-width:120px">原因</th></tr></thead><tbody></tbody></table></div>
     </div>
 
     <div class="card">
-      <h3>📊 最近 7 天完成量</h3>
+      <h3>最近 7 天完成量</h3>
       <div class="bar7" id="week7"></div>
       <p class="sub" id="week7Hint" style="margin:6px 0 0">柱高 = 当天完成的微任务数。</p>
     </div>
 
     <div class="card">
-      <h3>💻 两台机器同步 <span style="font-size:11px;color:var(--dim2);font-weight:600">公司电脑 ⇄ 家里 Y9000P</span></h3>
-      <p class="sub">代码和文档走 git；<b>进度</b>走仓库里的 <code>.quest/progress.json</code>。A 机改完 → <code>git add -A && git commit && git push</code> → B 机 <code>git pull</code> 再打开页面，会自动读。</p>
+      <h3>两台机器同步 <span style="font-size:11px;color:var(--dim2);font-weight:600">公司电脑 ⇄ 家里 Y9000P</span></h3>
+      <p class="sub">进度通过本地桥保存到 <code>.quest/progress.json</code>。换机可导出、导入备份。文件可能含随课笔记，请勿公开提交个人信息。</p>
       <div id="syncInfo"></div>
       <div class="toolrow" style="margin-top:12px">
         <button class="btn lite" data-act="pullState">⬇ 从仓库拉取进度</button>
-        <button class="btn ghost" data-act="pushState">⬆ 现在推到仓库</button>
-        <button class="btn ghost" data-act="checkState">⟳ 检查远端</button>
+        <button class="btn ghost" data-act="pushState">⬆ 写入本地进度文件</button>
+        <button class="btn ghost" data-act="checkState">⟳ 检查本地进度</button>
       </div>
     </div>
 
     <div class="card">
-      <h3>💾 数据</h3>
-      <p class="sub">进度存在浏览器 localStorage。换浏览器/清缓存会丢，重要节点导出备份。</p>
+      <h3>数据</h3>
+      <p class="sub">进度存在当前浏览器的本地存储。换浏览器/清缓存会丢，重要节点导出备份。</p>
       <div class="toolrow">
         <button class="btn ghost" data-act="export">导出备份 JSON</button>
         <button class="btn ghost" data-act="import">导入备份</button>
-        <button class="btn ghost" data-act="reset" style="color:#ff9fae">清空全部数据</button>
+        <button class="btn ghost" data-act="reset" style="color:var(--red)">清空全部数据</button>
       </div>
       <input type="file" id="importFile" accept=".json,application/json" style="display:none" />
     </div>
@@ -539,78 +162,22 @@
 
   <!-- ========== RULES ========== -->
   <section class="view" id="view-rules">
-    <div class="card">
-      <h3>📌 三条铁律（来自 W1 手册 §0）</h3>
+    <div class="card"><h3>16 周 · 每天只做一个 P0</h3>
       <ul class="rules">
-        <li><b>每天必须有一个可提交的产出物</b>（文件、脚本、文档、截图）。没有产出 = 今天没学，别自我安慰。</li>
-        <li><b>卡住超过 15 分钟就记一行到 <code>notes/blocked.md</code>，先绕过。</b>周末集中解决。死磕是最大的进度杀手。</li>
-        <li><b>收工三件事</b>：<code>SESSION_LOG.md</code> 四行 → 两个仓库各自 push（有提交就推）→ <code>TODO.md</code> 写明天的第一条命令。</li>
+        <li>2026 年 12 月 14 日开始，2027 年 4 月 4 日完成主体任务，4 月 5–14 日缓冲。W8 开始小批投递。</li>
+        <li>平日 90 分钟，低精力时先用 25 分钟做最小验证。卡住 30 分钟就记录。每周最多结转两项。</li>
+        <li>点任务查看操作与 P1、P2 选做内容。完成实际目标后可直接确认 P0，不要求公开求职记录。</li>
+        <li>保底 +30 XP。考核全对，且对应提交含产出文件，可升进阶，累计 +52 XP。手动与自动判定取最高级，断开仓库桥不会撤销。</li>
+        <li>自动判定识别提交标题中的全程日序号，如 W2D13。对应提交加通过小测可判定保底。仅检查本轮开始后的提交。周验收以真实交付物为准，确认后 +80 XP 和 40 金币。</li>
+        <li>顺延可保留连胜，计划日期固定。不强制补双份。缓冲期与计划外不扣金币。收工清单和进阶不影响下一关。</li>
       </ul>
     </div>
-    <div class="card">
-      <h3>⏱️ 每天固定节奏（2h 版）</h3>
-      <ul class="rules">
-        <li><b>0–20 min</b> 读当天指定文档/教程，只读要做的那部分</li>
-        <li><b>20–100 min</b> 动手做，卡住最多查 15 分钟，仍不通就记下来先绕过</li>
-        <li><b>100–120 min</b> 写产出物（文档/脚本/截图）+ 提交 git</li>
-      </ul>
-    </div>
-    <div class="card">
-      <h3>✂️ 时间不够时的裁剪顺序（从后往前砍）</h3>
-      <ul class="rules">
-        <li>1. 先砍 <b>D16 抓包</b>（保留概念）</li>
-        <li>2. 再砍 <b>D23 容器运维面</b>（入职后补）</li>
-        <li>3. 再砍 <b>D22 离线镜像</b></li>
-        <li>4. <b>绝不砍</b>：D1、D3（环境）、D8–D10（排障）、D18（Dockerfile）、D20（GPU 透传）、D25–D27（首个模型 + 实验记录）</li>
-      </ul>
-    </div>
-    <div class="card">
-      <h3>💠 判定规则：三把锁，不用你打分</h3>
-      <ul class="rules">
-        <li><b>📁 产出物</b>：提交里出现 <code>notes/</code>、<code>troubleshooting/</code>、<code>lab/</code> 等目录的文件</li>
-        <li><b>📝 提交</b>：该关计划日之后，两个仓库里至少有一次 commit</li>
-        <li><b>🧠 考核</b>：答对 <b>2/3</b> 算过，<b>3/3 全对</b>才是进阶</li>
-        <li>✅ <b>保底</b> = 考核过 + 有提交 → 每个任务 +10 XP，当日 +20</li>
-        <li>🏆 <b>进阶</b> = 考核全对 + 有提交 + 提交含产出文件 → 每个任务 +22 XP，当日 +30</li>
-        <li>三把锁不是全开就<b>不算这天完成</b>；页面每 6 秒自动核对一次，你只管去做、去提交</li>
-      </ul>
-    </div>
-    <div class="card">
-      <h3>💠 其他数值</h3>
-      <ul class="rules">
-        <li><b>周验收击破</b>（W1 / W2 / W3 / Gate 1） → +80 XP / +40 🪙</li>
-        <li><b>收工三件事全勾</b> → +10 XP，每日一次</li>
-        <li><b>当日达标</b>（1 个进阶 或 2 个保底） → +15 XP，每日一次</li>
-        <li><b>打卡</b> → 当天第一个微任务 +5 XP；连胜按天累计</li>
-        <li><b>滑档</b> → −8 🪙、连胜归零；有冻结卡自动消耗 1 张不清零</li>
-        <li><b>冻结卡</b> → 每完成 5 个微任务 +1 张，上限 3 张</li>
-      </ul>
-    </div>
-    <div class="card">
-      <h3>🔌 仓库面板怎么连上</h3>
-      <ul class="rules">
-        <li>页面是单文件，浏览器不让它直接读本机 git。要连仓库就起一个本地只读小桥：<b>双击 <code>启动仓库桥.bat</code></b>（或 <code>python tools/git_bridge.py</code>）。</li>
-        <li>它会打印 <code>http://127.0.0.1:8787/</code> 并自动打开浏览器。<b>双击文件（file://）也能连上</b>，只要小桥在跑；但要长期用，建议固定从 <code>http://</code> 地址进。</li>
-        <li>只读、只监听 127.0.0.1，不写你的仓库。commit 之后回到「仓库」页就能看到新的 sha 和改动。</li>
-        <li>commit 信息按 <code>W1D1 notes: …</code> 这种前缀写，会自动对上学习日，关卡卡片上亮「⧉ 已提交」。</li>
-        <li>不连也不影响打卡 —— 只是少了版本这块信息。</li>
-        <li><b>⚠️ 进度是分「打开方式」存的</b>：<code>file://</code> 双击打开 和 <code>http://127.0.0.1:8787</code> 是两套 localStorage，互不相通。想连仓库就从 <code>http://</code> 地址进，之后别换；要换先导出 JSON 再导入。</li>
-      </ul>
-    </div>
-
-    <div class="card">
-      <h3>🗓️ 缓冲期规则（12/17 – 12/20）</h3>
-      <ul class="rules">
-        <li>只做三件事：补没打勾的 W1 验收项（优先 <code>nvidia-smi</code> / env-check / 001 复盘）、能回家就把 D3 的 GPU 段再走一遍、预习 W2（只读不写）。</li>
-        <li><b>缓冲期不许开新主题。</b>开新主题是「用忙碌掩盖没学会」的最常见形式。</li>
-        <li>W2 从 <b>12/21 周一</b> 起，之后自动对齐自然周。</li>
-      </ul>
-    </div>
+    <div class="card"><h3>计划切换前的历史</h3><p class="sub" id="historySummary"></p></div>
   </section>
 
-</div>
+</main>
 
-<div id="study">
+<div id="study" role="dialog" aria-modal="true" aria-labelledby="shTitle">
   <div class="studysheet">
     <div class="sh-head">
       <div class="sh-kicker" id="shKicker">知识点与考核</div>
@@ -633,1799 +200,10 @@
   </div>
 </div>
 
+<script src="study/course.js"></script>
+<script src="study/lessons.js"></script>
+<script src="study/reader.js"></script>
 <script>
-/* =======================================================================
-   数据：逐日计划（D1–D28）
-   来源：docs/05-W1逐日执行手册.md（D1–D7）+ docs/01-W1-W4每日任务表.md（D8–D28）
-   注意：W2 故障复盘编号已按手册 §9 顺延为 002/003/004
-   ======================================================================= */
-const DAYS = [
-  /* ---------------- W1 地基周 ---------------- */
-  {id:'D1', n:1, week:1, date:'2026-12-03', wd:'周四', machine:'work', hours:2,
-   theme:'两仓库上手 + 环境盘点',
-   goal:'今天只解决一件事：以后每一句话、每个脚本，你能不假思索地放到正确的仓库里。',
-   deliver:'notes/linux.md §0 · notes/blocked.md · SESSION_LOG.md · lab/env-check.sh v0.1',
-   rescue:'手册的 45 分钟版：只做 ②a（两个仓库 --local 设个人邮箱）+ ②d（clone 进 WSL）+ SESSION_LOG 一条。env-check 推到明天。',
-   tasks:[
-     {id:'D1t1', title:'读七个文件，只回答一个问题',
-      lite:'README → TODO → SESSION_LOG（最后两条）→ docs/01 只看第 1 周',
-      pro:'再读 notes/README.md + lab 的 README + experiments/_template.md，能说出每个文件为什么在那个仓库'},
-     {id:'D1t2', title:'把 git 身份改成「按仓库」的',
-      lite:'两个仓库各自 git config --local 设个人邮箱（不动 global），git config --local -l 能看到',
-      pro:'补 4 条 global：core.autocrlf false / core.quotepath false / pull.rebase true / init.defaultBranch main；两条 ls-remote 都打印 refs/heads/main'},
-     {id:'D1t3', title:'把 lab 主副本 clone 进 WSL 的 ext4',
-      lite:'git clone 出 ~/ai-infra-lab，git log --oneline 有 1 条',
-      pro:'git ls-files -s deploy/scripts/serve.sh 是 100755 + mkdir -p ~/ai-infra/models + file 显示 ASCII text'},
-     {id:'D1t4', title:'写出今天四个文件并提交',
-      lite:'notes/linux.md §0 有本机发行版/内核/内存三行 + notes/blocked.md 建好',
-      pro:'SESSION_LOG 补 12/10 四行 + env-check.sh v0.1 输出 4 行，两个仓库都 commit 并 push'}
-   ]},
-
-  {id:'D2', n:2, week:1, date:'2026-12-04', wd:'周五', machine:'work', hours:2,
-   theme:'文件系统与查找',
-   goal:'能用 find/grep/xargs 组合出一条命令解决「找文件、找内容、算大小」，不再靠图形界面翻。',
-   deliver:'notes/linux.md §1 · lab/scripts/biggest-files.sh',
-   tasks:[
-     {id:'D2t1', title:'find / xargs / tar / chmod 四组跑通',
-      lite:'第 1 条（找 /usr 下最大 10 个 .so）和第 3 条（tar 打包校验解包）跑通',
-      pro:'用 -exec 写一遍对比输出差异；diff -rq /etc /tmp/ex/etc 无输出'},
-     {id:'D2t2', title:'把查找逻辑做成可传参的脚本',
-      lite:'biggest-files.sh 能打印 /usr 下最大的 10 个文件',
-      pro:'支持 bash biggest-files.sh /usr 10 传参，输出带 MB 单位，2>/dev/null 处理权限报错'},
-     {id:'D2t3', title:'写 §1 三条原则',
-      lite:'find 与 xargs 各是什么，各写一句',
-      pro:'-printf / -exec / + 的区别写清；chmod 600/644/755 各给谁什么权限；每条补「我什么时候会用到它」'}
-   ]},
-
-  {id:'D3', n:3, week:1, date:'2026-12-05', wd:'周六', machine:'home', hours:4,
-   theme:'WSL2 + GPU 直通（本周最关键）',
-   goal:'家里 WSL 里 nvidia-smi 看到 RTX 3060 Laptop / 6144MiB，并且能从 GitHub clone 出可执行脚本。这一步过不了，W3 的容器 GPU 透传、W4 的模型全是空中楼阁。',
-   deliver:'notes/linux.md §0 第二行 + §2 · lab/env-check.sh v0.6（7 行）',
-   rescue:'只做 ③ GPU 直通这一段。它是唯一强依赖家里机器的，其他都能在公司补。',
-   tasks:[
-     {id:'D3t1', title:'前置检查 + 装 WSL + 写 .wslconfig',
-      lite:'winver / 虚拟化已启用 / C 盘 ≥40GB 三项过；wsl --status 显示默认版本 2',
-      pro:'.wslconfig 写 memory=12GB / processors=8 / swap=4GB，wsl --shutdown 重启后 free -g ≥10'},
-     {id:'D3t2', title:'GPU 直通验证',
-      lite:'nvidia-smi 显示 RTX 3060 Laptop + 6144MiB',
-      pro:'再看 ls -l /dev/dxg 存在、记下驱动版本；失败排查超过 15 分钟就写 troubleshooting/004-wsl-gpu.md 先绕过'},
-     {id:'D3t3', title:'家里这台也 clone 并验证脚本可执行',
-      lite:'git log --oneline -1 有提交，deploy/scripts/serve.sh 存在',
-      pro:'git ls-files -s 是 100755、file 是 ASCII text（无 CRLF）、bash -n 通过。今天不要跑 serve.sh'},
-     {id:'D3t4', title:'env-check 加 GPU / DRIVER / CUDA 三段',
-      lite:'GPU 行不再是 none',
-      pro:'三段都用 ${var:-} 兜底；linux.md §0 第二行填满两机器事实、§2 写「WSL 的 GPU 从哪来 / .wslconfig 管什么 / 为什么不能装 Linux 驱动」'}
-   ]},
-
-  {id:'D4', n:4, week:1, date:'2026-12-06', wd:'周日', machine:'home', hours:4,
-   theme:'进程与服务 + env-check 成型',
-   goal:'形成肌肉记忆的「起服务 → 查端口 → 看日志 → 停服务」，并把 env-check 做到 8 行、能给别人用。',
-   deliver:'notes/linux.md §3 起停查六行 · lab/env-check.sh v0.9（8 行 + --help）',
-   tasks:[
-     {id:'D4t1', title:'起停查四步走三遍',
-      lite:'python3 -m http.server 8000 & → ss -lntp → curl -v → kill %1 全走通',
-      pro:'不看笔记重跑一遍；能解释 kill -9 后端口出现在 ss 里是 TIME_WAIT 不是没杀掉（看 LISTEN 列）'},
-     {id:'D4t2', title:'env-check 补到 8 行并加健壮性',
-      lite:'加 DOCKER 段，输出恰好 8 行',
-      pro:'set -u 下所有可能为空的用 ${var:-默认值}；用 command -v 探测工具；结尾 tee ~/env-report.txt（已在 .gitignore）'},
-     {id:'D4t3', title:'写 §3 六行 + 进程状态',
-      lite:'六行命令，每行配一句「什么时候用」',
-      pro:'R / S / D / Z 四个状态各举一个真实场景'}
-   ]},
-
-  {id:'D5', n:5, week:1, date:'2026-12-07', wd:'周一', machine:'work', hours:2,
-   theme:'网络基础',
-   goal:'能说清「服务起来了，但外部访问不到」的三种原因，并知道怎么一条命令验证是哪一种。',
-   deliver:'notes/network.md §1 · lab/scripts/port-who.sh',
-   tasks:[
-     {id:'D5t1', title:'127.0.0.1 与 0.0.0.0 对照实验',
-      lite:'两种绑定各起一次，ss 看到对应地址，curl 都拿到 200',
-      pro:'从 Windows 侧 curl.exe 访问一次（.wslconfig 开了 mirrored 会通），把结果记进笔记'},
-     {id:'D5t2', title:'四条诊断命令各跑一次',
-      lite:'ip addr / curl -v / getent hosts / nc -zv 都能用',
-      pro:'用 curl -v 的输出讲清 DNS → TCP → HTTP 三段各发生在哪'},
-     {id:'D5t3', title:'写 §1 三种原因 + port-who 脚本',
-      lite:'三种原因各写一句：绑 127.0.0.1 / 防火墙 / 端口没映射',
-      pro:'每种配一条验证命令；port-who.sh 给定端口能回答「谁在占」（ss + lsof 双保险）'}
-   ]},
-
-  {id:'D6', n:6, week:1, date:'2026-12-08', wd:'周二', machine:'work', hours:2,
-   theme:'定位三板斧 + 第一份故障复盘',
-   goal:'主动制造一次端口冲突、一次磁盘满，把「现象 → 假设 → 验证 → 根因」写成第一份能拿去面试的复盘。',
-   deliver:'troubleshooting/001-port-conflict.md（七段齐全）',
-   tasks:[
-     {id:'D6t1', title:'制造端口冲突并定位',
-      lite:'第二个 http.server 报 Errno 98 Address already in use',
-      pro:'ss 和 lsof 两条都能定位到 PID，2 分钟内杀掉'},
-     {id:'D6t2', title:'制造磁盘满（安全版）',
-      lite:'loop 挂载一个小盘，dd 报 No space left on device',
-      pro:'df 与 du 结果不一致时能说出原因（已删除但被进程占用的文件）；用完 umount 并删掉 img'},
-     {id:'D6t3', title:'写 001 七段 + 更新索引',
-      lite:'现象 / 命令 / 根因 / 修复 / 预防 五段齐全',
-      pro:'补「我最初以为是」这一段（面试就讲这个）；troubleshooting/README.md 索引里 001 填上日期'}
-   ]},
-
-  {id:'D7', n:7, week:1, date:'2026-12-09', wd:'周三', machine:'work', hours:2,
-   theme:'收口 + 周复盘',
-   goal:'让 env-check 在没有 GPU 的工作电脑上也能跑通（跨机适配），并把 W1 收成干净的里程碑。',
-   deliver:'notes/weekly/W01.md · README 勾 W1 · tag w1-done',
-   tasks:[
-     {id:'D7t1', title:'让 env-check 在无 GPU 机器上不崩',
-      lite:'工作电脑上跑，GPU 三段输出 none，其余正常',
-      pro:'bash -n 语法通过、echo $? 是 0（没 GPU 也必须 0）；两台机器都跑一遍'},
-     {id:'D7t2', title:'写 W01 周复盘',
-      lite:'三个产出物写成具体文件名，不写「学习了 Linux」',
-      pro:'五个块全填，最后写出「下周唯一必须完成的事」'},
-     {id:'D7t3', title:'收口三件事做完',
-      lite:'README 进度表勾 W1 + SESSION_LOG 补 D7',
-      pro:'TODO 换成 W2 的 D8–D14；lab README 加一行 lab/scripts/；git tag -a w1-done 并 push'}
-   ]},
-
-  /* ---------------- W2 排障周 ---------------- */
-  {id:'D8', n:8, week:2, date:'2026-12-14', wd:'周一', machine:'work', hours:2,
-   theme:'002 权限复盘',
-   goal:'能解释 644/600/755 各给谁什么权限，以及为什么 1024 以下端口要特权。',
-   deliver:'troubleshooting/002-permission.md',
-   tasks:[
-     {id:'D8t1', title:'制造「服务读不到配置」',
-      lite:'chmod 600 后非属主读取失败，errors 复现一次',
-      pro:'解释 644/600/755 三者差异，并把权限复原后服务能读到'},
-     {id:'D8t2', title:'非 root 绑 80 端口失败',
-      lite:'复现 Permission denied',
-      pro:'解释 1024 以下为什么要特权；写出两种解法（setcap / 反代到高位端口）'},
-     {id:'D8t3', title:'写 002 五段 + 索引',
-      lite:'现象 / 根因 / 修复 三段齐全',
-      pro:'五段齐全 + 「如何预防」，并更新 troubleshooting/README.md 索引'}
-   ]},
-
-  {id:'D9', n:9, week:2, date:'2026-12-15', wd:'周二', machine:'work', hours:2,
-   theme:'003 OOM / 磁盘满',
-   goal:'能从内核日志里读出「谁被杀了、为什么」。',
-   deliver:'troubleshooting/003-oom-disk.md',
-   tasks:[
-     {id:'D9t1', title:'用 stress / dd 造一次压力',
-      lite:'造出一次 OOM 或磁盘满，命令能重复执行',
-      pro:'dmesg | grep -i -E "kill|oom" 找到内核留下的记录'},
-     {id:'D9t2', title:'读内核日志说出被杀的是谁',
-      lite:'找到被 kill 的进程名',
-      pro:'说出 OOM Killer 的选择依据（oom_score 怎么算），并解释为什么你的进程容易被选'},
-     {id:'D9t3', title:'写 003 + 索引',
-      lite:'现象 / 根因 / 修复',
-      pro:'五段齐全，预防段写清容器 --memory 限制与监控阈值'}
-   ]},
-
-  {id:'D10', n:10, week:2, date:'2026-12-16', wd:'周三', machine:'work', hours:2,
-   theme:'004 TIME_WAIT 与 SO_REUSEADDR',
-   goal:'搞懂「端口还在但进程没了」到底是连接残留还是没杀掉。',
-   deliver:'troubleshooting/004-timewait.md',
-   tasks:[
-     {id:'D10t1', title:'复现 TIME_WAIT',
-      lite:'ss 里看到 TIME_WAIT 状态',
-      pro:'解释 2MSL 是什么、为什么它会让服务重启时绑定失败'},
-     {id:'D10t2', title:'SO_REUSEADDR 实验',
-      lite:'加参数后能立刻重启，不加就报 EADDRINUSE',
-      pro:'对比 python http.server 与 uvicorn 的默认行为，说明框架做了什么'},
-     {id:'D10t3', title:'写 004 + 面试版三句话',
-      lite:'现象 / 根因两段',
-      pro:'五段齐全，并在末尾写「面试时我会这么说」三句话'}
-   ]},
-
-  {id:'D11', n:11, week:2, date:'2026-12-17', wd:'周四', machine:'work', hours:2,
-   theme:'Python 复习 + 版本锁定',
-   goal:'把复盘里重复敲的命令变成一个能带参数跑的小工具，并把版本锁死。',
-   deliver:'lab/tools/triage.py · requirements.lock.txt',
-   tasks:[
-     {id:'D11t1', title:'类型注解 / dataclass / venv 复习',
-      lite:'建 .venv，装 ruff 并格式化一次代码',
-      pro:'用 dataclass 重构一段旧代码，异常处理改成明确捕获而不是 except Exception'},
-     {id:'D11t2', title:'把故障排查命令写成工具',
-      lite:'triage.py 能带参数打印命令清单',
-      pro:'三个子命令 port / disk / perm，ruff 无告警，--help 可用'},
-     {id:'D11t3', title:'pip freeze 锁版本',
-      lite:'生成 requirements.lock.txt',
-      pro:'在另一台机器按 lock 文件装一遍，验证脚本行为一致'}
-   ]},
-
-  {id:'D12', n:12, week:2, date:'2026-12-18', wd:'周五', machine:'work', hours:2,
-   theme:'asyncio（为压测铺路）',
-   goal:'理解「并发 20 个请求总耗时接近单次」的原因，别在协程里写 time.sleep。',
-   deliver:'lab/lab/asyncio_demo.py',
-   rescue:'只做 T1 的保底：写 20 个并发协程各睡 0.5s，测出总耗时 ≈0.5s，能说出为什么。',
-   tasks:[
-     {id:'D12t1', title:'gather / Semaphore / Queue 三个 demo',
-      lite:'20 并发各 sleep 0.5s，总耗时 ≈0.5s',
-      pro:'再用 Semaphore(5) 限流测一次，解释两次耗时差异'},
-     {id:'D12t2', title:'阻塞 vs 非阻塞对比',
-      lite:'能说出 time.sleep 为什么会把协程卡死',
-      pro:'写对比实验：time.sleep 与 asyncio.sleep 各跑 20 个，记录总耗时'},
-     {id:'D12t3', title:'提交 + 笔记',
-      lite:'代码进 lab/ 并 commit push',
-      pro:'notes/python.md 加 asyncio 三条：事件循环 / gather / 协程里不能有阻塞调用'}
-   ]},
-
-  {id:'D13', n:13, week:2, date:'2026-12-19', wd:'周六', machine:'work', hours:4,
-   theme:'FastAPI 最小服务',
-   goal:'写出一个能跑的 HTTP 服务，并且理解 SSE 与一次性返回的区别（推理服务全是流式）。',
-   deliver:'lab/lab/app.py（/health /metrics /v1/chat/completions）',
-   tasks:[
-     {id:'D13t1', title:'/health 与 /metrics',
-      lite:'curl 两个接口都返回 200',
-      pro:'/metrics 返回计数且随请求次数增长'},
-     {id:'D13t2', title:'/v1/chat/completions 用 SSE 流式吐字',
-      lite:'curl 能看到逐字吐出',
-      pro:'curl -N 观察流式，能解释 SSE 与一次性 JSON 返回在压测上的差别'},
-     {id:'D13t3', title:'启动与提交',
-      lite:'uvicorn 起来，README 写清启动命令',
-      pro:'加 --reload 与端口参数说明，提交进 lab/'}
-   ]},
-
-  {id:'D14', n:14, week:2, date:'2026-12-20', wd:'周日', machine:'work', hours:4,
-   theme:'复盘 + 预习 Docker',
-   goal:'把 W2 收口：三份复盘可检索、服务可跑、版本可复现。',
-   deliver:'troubleshooting/README 索引 · requirements.lock.txt · W02 进度',
-   tasks:[
-     {id:'D14t1', title:'整理 troubleshooting 索引',
-      lite:'002/003/004 都进索引',
-      pro:'索引里每条加日期 + 一句话结论，按「症状关键词」排序方便面试前翻'},
-     {id:'D14t2', title:'W2 收口',
-      lite:'README 勾 W2',
-      pro:'requirements.lock.txt 进仓库；SESSION_LOG 补 D14'},
-     {id:'D14t3', title:'预习 Docker 概念（只读不动手）',
-      lite:'能说出镜像 / 容器 / 层 / 仓库 四个词的区别',
-      pro:'把 3 个还不懂的问题写进 notes/blocked.md'}
-   ]},
-
-  /* ---------------- W3 容器周 ---------------- */
-  {id:'D15', n:15, week:3, date:'2026-12-21', wd:'周一', machine:'work', hours:2,
-   theme:'HTTP 深入',
-   goal:'看到 curl -v 的输出，能指出这条链路在哪一层出的问题。',
-   deliver:'notes/http.md',
-   tasks:[
-     {id:'D15t1', title:'curl -v 看请求与响应头',
-      lite:'抓到请求头、响应头各 3 行',
-      pro:'解释 Content-Type 与 Connection: keep-alive 在做什么'},
-     {id:'D15t2', title:'状态码对照表',
-      lite:'列出 200/400/401/403/404/429/500/502/503',
-      pro:'每个配一句「什么故障会出现这个码」'},
-     {id:'D15t3', title:'写 http.md',
-      lite:'上面两节写完',
-      pro:'加一节 SSE 与流式：为什么推理服务必须用它'}
-   ]},
-
-  {id:'D16', n:16, week:3, date:'2026-12-22', wd:'周二', machine:'work', hours:2,
-   theme:'抓包（可砍）',
-   goal:'亲眼看到一次 TCP 三次握手和 HTTP 报文。',
-   deliver:'notes/http.md §tcpdump',
-   tasks:[
-     {id:'D16t1', title:'tcpdump 抓一次 curl 请求',
-      lite:'抓到三次握手',
-      pro:'三段式解释（握手 / 请求 / 响应），带截图进笔记'},
-     {id:'D16t2', title:'提交',
-      lite:'笔记提交',
-      pro:'能解释为什么 keep-alive 下只看到一次握手'}
-   ]},
-
-  {id:'D17', n:17, week:3, date:'2026-12-23', wd:'周三', machine:'work', hours:2,
-   theme:'Docker 入门',
-   goal:'能跑起容器、看懂端口映射，并说清容器删了数据为什么还在。',
-   deliver:'notes/docker.md §1',
-   tasks:[
-     {id:'D17t1', title:'装 Docker + hello-world + nginx',
-      lite:'nginx 跑起来且 curl 通',
-      pro:'-p 端口映射与 -v 目录挂载各试一次，明白映射到哪'},
-     {id:'D17t2', title:'容器与镜像常用命令',
-      lite:'ps -a / logs / exec -it 各用一次',
-      pro:'解释 volume 为什么能保住数据，以及容器层与镜像层的关系'},
-     {id:'D17t3', title:'写 §1',
-      lite:'镜像 / 容器 / 层 / 仓库 四个词各一句',
-      pro:'加「我的常用 8 条命令」清单，标注每条什么时候用'}
-   ]},
-
-  {id:'D18', n:18, week:3, date:'2026-12-24', wd:'周四', machine:'work', hours:2,
-   theme:'Dockerfile',
-   goal:'给自己写的服务容器化，镜像 <300MB。',
-   deliver:'deploy/Dockerfile',
-   rescue:'只做 T1 的保底：让 D13 的服务能 build 并 run 起来，不管体积。',
-   tasks:[
-     {id:'D18t1', title:'为 D13 的服务写 Dockerfile',
-      lite:'能 build 并 run 起来，curl 通',
-      pro:'用 python:3.11-slim + 多阶段构建 + .dockerignore'},
-     {id:'D18t2', title:'体积与耗时',
-      lite:'记录镜像大小',
-      pro:'镜像压到 <300MB，记录优化前后构建耗时对比'},
-     {id:'D18t3', title:'提交 + 使用说明',
-      lite:'Dockerfile 进 deploy/ 并 commit',
-      pro:'README 写清构建与运行两条命令，别人能照跑'}
-   ]},
-
-  {id:'D19', n:19, week:3, date:'2026-12-25', wd:'周五', machine:'work', hours:2,
-   theme:'Compose',
-   goal:'一条命令起全栈：服务 + nginx 反代 + 健康检查。',
-   deliver:'deploy/docker-compose.yml',
-   tasks:[
-     {id:'D19t1', title:'服务 + nginx 反代',
-      lite:'docker compose up -d 两个容器都起来',
-      pro:'nginx 转发到你的服务，通过 nginx 端口 curl 通'},
-     {id:'D19t2', title:'配置注入与 healthcheck',
-      lite:'用环境变量注入一个配置',
-      pro:'加 healthcheck，docker compose ps 显示 healthy'},
-     {id:'D19t3', title:'日志与验证',
-      lite:'docker compose logs -f 能看到日志',
-      pro:'关掉一个容器，验证 healthcheck 变成 unhealthy'}
-   ]},
-
-  {id:'D20', n:20, week:3, date:'2026-12-26', wd:'周六', machine:'home', hours:4,
-   theme:'GPU 透传（关键）',
-   goal:'容器里能用 GPU。这一步不过，W4 的模型部署全废。',
-   deliver:'02-inference/ 里容器内 nvidia-smi 截图',
-   rescue:'只做 T2 的保底：一句 docker run --gpus all ... nvidia-smi 成功。前一步没配好就先修 runtime。',
-   tasks:[
-     {id:'D20t1', title:'装 nvidia-container-toolkit',
-      lite:'toolkit 装好，docker info 能看到 nvidia runtime',
-      pro:'nvidia-ctk runtime configure --runtime=docker 并重启 docker'},
-     {id:'D20t2', title:'容器内跑通 nvidia-smi',
-      lite:'docker run --rm --gpus all nvidia/cuda:12.4.0-base-ubuntu22.04 nvidia-smi 成功',
-      pro:'再跑一个带 torch 的镜像，打印 torch.cuda.get_device_name(0)'},
-     {id:'D20t3', title:'截图 + 记坑',
-      lite:'截图进 02-inference/',
-      pro:'把遇到的 3 个报错及原因写进 notes/blocked.md 或 troubleshooting'}
-   ]},
-
-  {id:'D21', n:21, week:3, date:'2026-12-27', wd:'周日', machine:'home', hours:4,
-   theme:'端到端 + 文档',
-   goal:'在新机器上按你的文档，10 分钟内复现环境。',
-   deliver:'02-inference/00-docker-basics.md',
-   tasks:[
-     {id:'D21t1', title:'把服务改成「容器 + GPU 检测」版',
-      lite:'服务起来，/health 里能看到 GPU 名',
-      pro:'容器内 torch 能检测到 CUDA，/health 返回 device name 与显存'},
-     {id:'D21t2', title:'写 00-docker-basics.md',
-      lite:'含踩坑记录',
-      pro:'按文档在新环境复现一遍，计时 ≤10 分钟'},
-     {id:'D21t3', title:'W3 收口',
-      lite:'README 勾 W3',
-      pro:'notes/README.md 索引加上 docker.md 与 http.md 链接'}
-   ]},
-
-  /* ---------------- W4 交付周 ---------------- */
-  {id:'D22', n:22, week:4, date:'2026-12-28', wd:'周一', machine:'work', hours:2,
-   theme:'离线镜像（可砍）',
-   goal:'把镜像交付到没有网络的内网机器上——这项直接对应你现职的现场部署。',
-   deliver:'镜像 tar + 体积对比记录',
-   tasks:[
-     {id:'D22t1', title:'docker save / load',
-      lite:'save 出 tar 再 load 成功',
-      pro:'在一个干净环境导入后能跑起来'},
-     {id:'D22t2', title:'镜像瘦身',
-      lite:'体积降一点',
-      pro:'降 20%+，写清用了哪几手（slim / 合层 / 清缓存）'},
-     {id:'D22t3', title:'写成操作清单',
-      lite:'命令写进 deploy/README',
-      pro:'写「离线交付到客户内网」的 5 步清单，可照着做'}
-   ]},
-
-  {id:'D23', n:23, week:4, date:'2026-12-29', wd:'周二', machine:'work', hours:2,
-   theme:'容器运维面（可砍）',
-   goal:'知道容器被 OOM kill 和自动重启时，去哪看证据。',
-   deliver:'OOMKilled 记录',
-   tasks:[
-     {id:'D23t1', title:'网络模式',
-      lite:'bridge / host 各起一次',
-      pro:'解释两种模式适用场景，以及 host 模式的代价'},
-     {id:'D23t2', title:'资源限制',
-      lite:'--memory 限制并造超限',
-      pro:'docker inspect 看到 OOMKilled: true'},
-     {id:'D23t3', title:'重启策略',
-      lite:'--restart=always 生效',
-      pro:'杀掉进程验证自动重启，并记录重启次数怎么看'}
-   ]},
-
-  {id:'D24', n:24, week:4, date:'2026-12-30', wd:'周三', machine:'work', hours:2,
-   theme:'综合演练',
-   goal:'从零到可访问 ≤15 分钟，中途排掉两个故障。',
-   deliver:'15 分钟记录 + 005 复盘',
-   tasks:[
-     {id:'D24t1', title:'清空重建',
-      lite:'rm -f 全部容器镜像后按自己的文档重新部署成功',
-      pro:'计时：从零到可访问 ≤15 分钟'},
-     {id:'D24t2', title:'制造 2 个故障并排掉',
-      lite:'排掉 1 个',
-      pro:'2 个都定位成功，写成 troubleshooting/005'},
-     {id:'D24t3', title:'提交',
-      lite:'记录进 SESSION_LOG',
-      pro:'把文档里所有过期命令更新掉'}
-   ]},
-
-  {id:'D25', n:25, week:4, date:'2026-12-31', wd:'周四', machine:'home', hours:2,
-   theme:'第一个模型跑起来',
-   goal:'亲手跑起一个 4B 级模型，并采到 4 个可复现的数字。',
-   deliver:'data/raw 里的原始采样 + exp-001 数据底稿',
-   tasks:[
-     {id:'D25t1', title:'装 Ollama 跑 qwen3:4b',
-      lite:'对话成功',
-      pro:'记录模型大小与显存占用（nvidia-smi）'},
-     {id:'D25t2', title:'采集四个数',
-      lite:'记下首 token 时间',
-      pro:'记下每 token 时间、tok/s、显存峰值'},
-     {id:'D25t3', title:'存档',
-      lite:'原始数据进 data/raw',
-      pro:'准备 5 条固定 prompt 作为后续对比集'}
-   ]},
-
-  {id:'D26', n:26, week:4, date:'2027-01-01', wd:'周五', machine:'home', hours:2,
-   theme:'量化等级对比',
-   goal:'能解释「为什么 4bit 能用、代价是什么」。',
-   deliver:'exp-001 的三行对比表',
-   tasks:[
-     {id:'D26t1', title:'拉 q4_K_M 与 q8_0',
-      lite:'两个都能跑',
-      pro:'分别记录显存占用'},
-     {id:'D26t2', title:'同 prompt 对比',
-      lite:'记录各自 tok/s',
-      pro:'5 条 prompt 抽检输出质量，找出明显退化项'},
-     {id:'D26t3', title:'写三行表',
-      lite:'表里有显存 / tok/s / 质量三列',
-      pro:'补一段结论：这个场景你选哪个量化等级，为什么'}
-   ]},
-
-  {id:'D27', n:27, week:4, date:'2027-01-02', wd:'周六', machine:'home', hours:4,
-   theme:'第一份实验记录',
-   goal:'别人按这份文档能复现你的结果。',
-   deliver:'experiments/exp-001-ollama-baseline.md',
-   tasks:[
-     {id:'D27t1', title:'按模板写全',
-      lite:'环境 / 模型 / 量化 / prompt / 显存 / tok/s 齐全',
-      pro:'补温度、随机种子、复现步骤'},
-     {id:'D27t2', title:'复现验证',
-      lite:'自己按文档再跑一遍能对上数字',
-      pro:'换个目录或换台机器复现一次，记录偏差'},
-     {id:'D27t3', title:'写下至少 1 条疑问',
-      lite:'至少 1 条',
-      pro:'疑问改写成「下一步要验证的实验」，进 TODO'}
-   ]},
-
-  {id:'D28', n:28, week:4, date:'2027-01-03', wd:'周日', machine:'home', hours:4,
-   theme:'Gate 1 验收 + W5 规划',
-   goal:'Gate 1 全绿才进 M2；没绿下周只补缺口，不开新主题。',
-   deliver:'Gate 1 全绿 + W5 计划',
-   tasks:[
-     {id:'D28t1', title:'逐条打勾 W1 验收清单与 Gate 1',
-      lite:'完成 6/8',
-      pro:'8 条全绿，缺口逐条写进 blocked.md'},
-     {id:'D28t2', title:'规划 W5',
-      lite:'写下 W5 主题（Transformer + KV cache）',
-      pro:'把 M2 拆成 7 天任务，每天一个交付物'},
-     {id:'D28t3', title:'W4 收口',
-      lite:'README 勾 W4',
-      pro:'打 tag gate1-done 并 push'}
-   ]}
-];
-
-/* 计划顺延：上周有事，W1 一天没开工。整体 +7 天 → D1 = 2026-12-10（周四）
-   这样周末 4h 的活仍落在 D3/D4，缓冲期顺延到 12/17–12/20，W2 仍从周一起 */
-const SHIFT_DAYS = 7;
-DAYS.forEach(d => { d.date = shiftKey(d.date, SHIFT_DAYS); });
-const BUFFER = {from:'2026-12-17', to:'2026-12-20'};
-
-const WEEK_META = {
-  1:{tag:'W1', title:'环境打通 + Linux 基本功', range:'12/10 – 12/16', goal:'WSL2 能跑 CUDA、能在 Linux 里独立干活、GitHub 仓库上线'},
-  2:{tag:'W2', title:'故障排查 + Python + 最小服务', range:'12/21 – 12/27', goal:'能系统性排障（面试最实）+ 写一个能跑的 HTTP 服务'},
-  3:{tag:'W3', title:'HTTP + Docker + GPU 透传', range:'12/28 – 01/03', goal:'把服务容器化，并让容器用上 GPU'},
-  4:{tag:'W4', title:'离线部署 + 首个模型 + Gate 1', range:'01/04 – 01/10', goal:'跑通第一个本地 LLM，理解量化与显存的关系，过 Gate 1'}
-};
-
-/* =======================================================================
-   知识点讲解（零基础版）：点知识点标签就能先学这个，再回来动手
-   ======================================================================= */
-const KNOW_DETAIL = {
-'M0-1':{
-  what:'Linux 里所有东西都是文件，每个文件都有「谁能读、谁能写、谁能执行」三组权限。不懂这一条，后面所有「读不到 / 写不了 / 跑不起来」的问题都无从下手。',
-  why:'你的服务读不到配置文件、脚本提示 Permission denied、clone 下来的 .sh 跑不动 —— 全是这一条。',
-  items:[
-    {h:'路径：/ 是树根', p:'/etc 放配置，/usr 放程序，/proc 是内核的虚拟文件（不是真文件），/mnt 和 /dev 是挂载点。~ 是你的家目录（/home/你的用户名）。'},
-    {h:'权限长这样：-rwxr-xr-x', p:'第一位 - 普通文件、d 目录、l 符号链接。后面 9 位分三组：属主 rwx、同组 r-x、其他人 r-x。r=读(4) w=写(2) x=执行(1)，所以 755 = rwxr-xr-x。'},
-    {h:'chmod 600 / 644 / 755 各给谁', p:'600：只有自己能读写，别人啥都干不了（密钥、配置用它）。644：自己能写，别人只能读（普通文件）。755：大家能读能执行，只有自己能改（脚本、目录）。'},
-    {h:'换行符 CRLF vs LF（最容易踩的坑）', p:'Windows 每行结尾是 \\r\\n，Linux 只认 \\n。在 Windows 里写出来的 .sh 拷到 Linux，会报 bad interpreter: /usr/bin/env bash^M —— 那个 ^M 就是 \\r。这就是为什么手册坚持「push 再 clone」，不要 cp。'},
-    {h:'9p 文件系统：/mnt/d 是个陷阱', p:'在 WSL 里访问 /mnt/d 走的是 9p 协议，小文件慢 5–20 倍，而且**没有 Unix 权限位**——你 chmod +x 存不住。所以代码仓库必须放在 WSL 自己的 ext4（~/ 下面）。'}
-  ],
-  cmds:['ls -l 文件      # 看权限','chmod 600 文件  # 只有属主可读写','chmod +x 脚本   # 加执行位','file 文件       # 看是 ASCII text 还是带 CRLF','df -h           # 每个挂载点用了多少','du -sh 目录     # 这个目录多大'],
-  done:['看到 -rwxr-xr-x 能说出谁能干什么','能一眼判断「服务读不到配置」是权限问题','知道为什么脚本要 chmod +x、为什么要待用 LF']
-},
-'M0-5':{
-  what:'Shell 脚本就是把你在终端里敲的一串命令写进文件，让它一次跑完。关键是**出错要停、变量缺省要有默认值**，否则它会带着错误一路跑下去。',
-  why:'你后面写的所有工具（env-check、压测脚本、部署脚本）都是这一层。',
-  items:[
-    {h:'#!/usr/bin/env bash 是什么', p:'第一行的 shebang，告诉系统「用 bash 来跑这个文件」。不写也能用 bash x.sh 跑，但直接 ./x.sh 就会失败。'},
-    {h:'set -euo pipefail 三段', p:'-e 出错立刻停（否则会带着错误继续跑）；-u 用到未定义变量就报错（否则变量名打错会静默变空）；pipefail 管道里任何一段失败都算失败。这三段是「脚本不坑自己」的底线。'},
-    {h:'${var:-默认值} 兜底', p:'开了 -u 之后，读一个没定义的变量会让脚本直接退出。${NAME:-world} 的意思是「NAME 有值就用它，没有就用 world」。'},
-    {h:'command -v 探测命令是否存在', p:'直接调用不存在的命令会报错中断。command -v docker >/dev/null 2>&1 返回假就说明没装——这样脚本在没装 Docker 的机器上也只是少一行输出，而不是崩掉。'},
-    {h:'退出码 0 = 成功', p:'脚本最后 echo $? 能看到上一条命令的退出码。0 成功、非 0 失败。这就是「env-check 在没有 GPU 的机器上也必须 exit 0」的原因：它是在**报告现状**，不是**断言合格**。'}
-  ],
-  cmds:['bash -n 脚本.sh     # 只检查语法，不执行','bash 脚本.sh         # 直接跑','echo $?              # 上一条命令的退出码','chmod +x 脚本.sh     # 加执行位，之后能 ./脚本.sh','command -v docker    # 装了没'],
-  done:['能解释 set -euo pipefail 每一段挡的是什么错','能写一个带 --help、缺参数给默认值的脚本','知道脚本「报告现状」和「断言合格」的区别']
-},
-'M0-6':{
-  what:'Git 是版本控制系统：它记录你每次改了什么，让你能回到任何一个历史版本。两个仓库（notes 放文档、lab 放代码）靠 push/pull 同步，不靠拷贝文件。',
-  why:'「我昨天改的东西去哪了」「家里那台怎么没有这个文件」——这两个问题 Git 全解决。',
-  items:[
-    {h:'三个区：工作区 → 暂存区 → 仓库', p:'你在文件夹里改的是**工作区**；git add 把改动放进**暂存区**（决定这次提交包含什么）；git commit 把它固化成一个**版本**；git push 推到远端。'},
-    {h:'--local 与 --global 的区别', p:'--global 改的是这台机器所有仓库的默认值；--local 只改当前这一个仓库。你机器上还有公司项目，所以学习仓库用 --local 设个人邮箱，别动 global。'},
-    {h:'core.autocrlf：Windows 的行尾转换', p:'git 默认可能把 LF 转成 CRLF 再写入磁盘。设成 false 就是「别动我的换行符」——否则 clone 下来的 .sh 会带上 \\r，在 Linux 里跑不动。'},
-    {h:'core.quotepath：中文文件名显示', p:'默认 git 会把中文路径显示成 \\346\\255\\244 这种八进制转义，设成 false 才显示成中文。纯粹为了看得懂。'},
-    {h:'pull.rebase：拉取时怎么合并', p:'设 true 表示把你的本地提交「接在」远端之后，而不是产生一条乱七八糟的 merge 提交。两个仓库来回切换时更干净。'},
-    {h:'可执行位 100755 也会被 git 记录', p:'git ls-files -s 文件 会显示 100644（普通）或 100755（可执行）。如果 clone 下来执行位丢了，就是仓库里存错了，不是你的问题。'}
-  ],
-  cmds:['git status --short              # 看改了哪些','git add -A                      # 全部加入暂存区','git commit -m "W1D1 notes: …"   # 提交','git push                        # 推到远端','git log --oneline -5            # 最近 5 条提交','git ls-files -s 文件            # 看这个文件在库里是不是 100755'],
-  done:['能说出 add 和 commit 的区别','知道为什么学习仓库用 --local 设邮箱','能解释「不要 cp 要 clone」的原因']
-},
-'M0-2':{
-  what:'Linux 里「服务」就是一个在后台跑的进程。排查任何服务问题，都是同一个四步：起服务 → 查端口 → 看日志 → 停服务。',
-  why:'后面 Docker、vLLM、K8s 全是这一套，只是换了工具。',
-  items:[
-    {h:'进程状态 R / S / D / Z', p:'R 正在跑；S 在等（最常见，别以为它卡了）；D 不可中断睡眠，通常在等磁盘 IO，杀不掉；Z 僵尸，父进程没回收它。'},
-    {h:'LISTEN 与 TIME_WAIT', p:'ss 里 LISTEN 才是真有程序在占用端口；TIME_WAIT 是连接关闭后的残留，进程已经没了。看到 TIME_WAIT 不代表没杀掉。'},
-    {h:'kill 与 kill -9', p:'kill PID 发 SIGTERM，让对方体面退出（有机会存盘）；kill -9 PID 是强杀，不给机会。先用前者。'},
-    {h:'查端口：ss -lntp', p:'l 只看监听、n 不做域名解析、t 只看 TCP、p 显示进程名。ss -lntp "sport = :8000" 就是「谁占了 8000」。'}
-  ],
-  cmds:['python3 -m http.server 8000 &   # 后台起个服务','ss -lntp "sport = :8000"         # 谁在监听','curl -v http://127.0.0.1:8000/  # 通不通','kill %1                         # 停掉它','ps -eo pid,stat,%cpu,cmd --sort=-%mem | head  # 谁最吃内存'],
-  done:['能不看笔记走完「起→查端口→curl→停」','能解释 kill -9 后端口还在是 TIME_WAIT','看到进程状态能说出它在干嘛']
-},
-'M0-3':{
-  what:'「服务起来了但外面访问不到」只有三种原因：绑错了地址、防火墙拦了、端口没映射到外面。',
-  why:'这是排障里出现频率最高的一类，也是面试常问。',
-  items:[
-    {h:'127.0.0.1 与 0.0.0.0', p:'127.0.0.1 只监听本机回环，外面的机器连不上；0.0.0.0 监听所有网卡，同网段都能访问。绑回环是安全默认，但也最容易造成「我明明起了服务」。'},
-    {h:'端口映射', p:'容器里跑的服务，不加 -p 8080:80 就只能在容器内部访问；WSL 和 Windows 之间也隔着一层网络。'},
-    {h:'curl -v 的三段', p:'输出里能看出：DNS 解析（Trying…）、TCP 连接（Connected）、HTTP 请求响应（> GET / … < HTTP/1.1 200）。卡在哪一段，问题就在哪一层。'},
-    {h:'nc -zv 只测端口', p:'想知道端口通不通、不要内容的时候用它，比 curl 更直接。'}
-  ],
-  cmds:['python3 -m http.server 8000 --bind 0.0.0.0','ss -lntp "sport = :8000"','hostname -I        # 本机 IP','nc -zv 127.0.0.1 8000','curl -v http://127.0.0.1:8000/ 2>&1 | head -20'],
-  done:['能背出三种原因并各配一条验证命令','能解释 ss 输出里 127.0.0.1:8000 和 0.0.0.0:8000 的差别','看到 curl -v 卡住能判断是 DNS 还是 TCP']
-},
-'M0-4':{
-  what:'排障不是靠灵感，是靠固定套路：现象 → 假设 → 验证 → 根因 → 预防。四类高频故障（端口冲突 / 权限 / 磁盘满 / OOM）各有一套标准命令。',
-  why:'这是面试官最爱问、也最能证明「你真的干过」的部分。',
-  items:[
-    {h:'端口冲突：Errno 98', p:'Address already in use。用 ss -lntp "sport = :端口" 或 lsof -iTCP:端口 -sTCP:LISTEN 找到 PID，再决定杀掉还是换端口。'},
-    {h:'权限：读不到 / 绑不上', p:'文件读不到看 ls -l 的权限位和属主；端口绑不上看是不是 1024 以下的特权端口。'},
-    {h:'磁盘满：No space left on device', p:'df -h 看哪个挂载点满 → du -xh --max-depth=1 逐层找大目录。注意 df 和 du 对不上，通常是有「已删除但仍被进程打开」的文件。'},
-    {h:'OOM：进程突然没了', p:'dmesg | grep -i oom 找内核记录；容器里看 docker inspect 的 OOMKilled。原因是内存超了 cgroup 限制。'},
-    {h:'写法：一定要写「我最初以为是」', p:'面试时这段最值钱——它证明你是真排查过，而不是照着标准答案背。'}
-  ],
-  cmds:['ss -lntp "sport = :8000"','lsof -iTCP:8000 -sTCP:LISTEN','df -h','du -xh / --max-depth=1 | sort -rh | head -5','dmesg | grep -i -E "kill|oom"'],
-  done:['能 2 分钟内定位占用某端口的 PID','能说出 df 与 du 结果不一致的原因','四类故障各能写一份五段式复盘']
-},
-'M0-7':{
-  what:'Python 是后面所有工具的语言。这一步只要三样：类型注解让代码能读懂，dataclass 少写样板，venv + lock 让两台机器装出同样的环境。',
-  why:'版本不一致会让你先怀疑自己写的代码，浪费一整晚。',
-  items:[
-    {h:'venv 与 pip install', p:'python3 -m venv .venv 建一个隔离环境，source .venv/bin/activate 激活。之后 pip install 只装进这个环境，不污染系统。'},
-    {h:'requirements.lock.txt', p:'requirements-base.txt 写的是范围（fastapi==0.115.*），两台机器装出来可能不同；pip freeze 输出的是精确版本，用它才能复现。'},
-    {h:'dataclass', p:'@dataclass 自动生成 __init__ / __repr__ / __eq__，你只写字段。'},
-    {h:'异常处理不要一把抓', p:'except Exception 会吞掉所有错误包括你自己的拼写错误。捕获具体类型，并在错误信息里带上「在做什么、什么参数」。'}
-  ],
-  cmds:['python3 -m venv .venv && source .venv/bin/activate','pip install -r requirements-base.txt','pip freeze > requirements.lock.txt','ruff check . && ruff format .'],
-  done:['能在新环境里按 lock 装出一模一样的依赖','能说出 venv 解决什么问题','异常处理不会再用裸 except']
-},
-'M0-8':{
-  what:'asyncio 是「单线程里同时等很多件事」。一个协程在等网络时会让出控制权，让别的协程先跑，所以 20 个请求不会变成 20 倍时间。',
-  why:'压测脚本必须能并发，否则你测的是「串行速度」，不是服务能力。',
-  items:[
-    {h:'time.sleep 会把整个程序卡住', p:'它阻塞的是线程，而事件循环就在这个线程里，所以所有协程一起停。协程里必须用 await asyncio.sleep()。'},
-    {h:'gather 并发', p:'await asyncio.gather(*tasks) 同时跑一批，总耗时约等于最慢的那一个，而不是全部相加。'},
-    {h:'Semaphore 限流', p:'asyncio.Semaphore(5) 保证最多 5 个同时在跑。压测要「并发 8」就是这个意思，不是一次性发 8 个就完事。'}
-  ],
-  cmds:['# 20 个各睡 0.5s 的协程','await asyncio.gather(*[work() for _ in range(20)])  # 总耗时 ≈0.5s'],
-  done:['能解释为什么并发 20 个总耗时接近单次','知道协程里不能写 time.sleep','能用 Semaphore 把并发钉在固定值']
-},
-'M0-9':{
-  what:'HTTP 是客户端和服务端说话的方式：请求（方法 + 路径 + 头 + 体）→ 响应（状态码 + 头 + 体）。推理服务的特殊之处是**流式返回**。',
-  why:'压测、调试、写接口都在这层。',
-  items:[
-    {h:'状态码四段', p:'2xx 成功；3xx 重定向；4xx 你错了（400 参数错、401 没登录、403 没权限、404 没有、429 被限流）；5xx 服务端错了（500 崩了、502 上游返回非法、503 暂时不可用）。'},
-    {h:'SSE 流式', p:'服务器不一次性返回完整答案，而是每隔几毫秒推一小段（text/event-stream）。用户先看到第一个字，这就是 TTFT（首 token 时间）的由来。'},
-    {h:'健康检查接口', p:'/health 只回答「我还活着、版本是多少」，不返回业务数据；/metrics 给监控系统抓数字。'}
-  ],
-  cmds:['curl -v http://127.0.0.1:8000/health','curl -N http://127.0.0.1:8000/v1/chat/completions  # -N 不缓冲，能看流式'],
-  done:['能把 200/400/401/403/404/429/500/502/503 各对上一个故障','能解释 SSE 和一次性返回的区别','知道 /health 该放什么、不该放什么']
-},
-'M0-10':{
-  what:'WSL 的 GPU 不是 Linux 装的驱动，而是 Windows 驱动通过 /dev/dxg 注入进去的。链路是：Windows 驱动 → WSL 内核 → 容器。',
-  why:'这一步不通，后面容器用 GPU、跑模型全废。',
-  items:[
-    {h:'绝对不要在 WSL 里装 NVIDIA 驱动', p:'apt install nvidia-driver-xxx 会覆盖掉直通机制，把 CUDA 搞坏，只能卸载重来。WSL 里只需要 nvidia-smi 能看到卡就行。'},
-    {h:'.wslconfig 在哪', p:'在 Windows 用户目录 C:\\Users\\<你>\\.wslconfig，不在 WSL 里。改完必须 wsl --shutdown 才生效。'},
-    {h:'/dev/dxg 是直通链路的路标', p:'这个设备存在，说明 Windows 的 GPU 已经暴露给 WSL 了。'},
-    {h:'插电 + 性能模式', p:'笔记本用电池时 GPU 会降频，测出来的 tok/s 没法用。这条写进每次实验记录的环境部分。'}
-  ],
-  cmds:['nvidia-smi','nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv','ls -l /dev/dxg','wsl --shutdown'],
-  done:['能解释 WSL 的 GPU 从哪来','知道为什么不能在 WSL 里装驱动','能说出 .wslcfg 改完要 wsl --shutdown']
-},
-'M1-1':{
-  what:'HTTP 就是「发一个请求，收一个响应」。推理服务特殊在：响应不是一次给完，是一直流着给。',
-  why:'你的服务一上线，所有问题都会以状态码的形式出现；看不懂状态码，就只能瞎猜。',
-  items:[
-    {h:'状态码分两段记', p:'4xx 是**调用方的错**（400 参数不对、401 没登录、403 没权限、404 路径不对、429 被限流）；5xx 是**服务端的错**（500 代码崩了、502 上游返回了非法内容、503 服务暂时不可用）。'},
-    {h:'keep-alive 为什么重要', p:'不加它，每个请求都要重新 TCP 握手；加了之后一条连接跑多个请求。压测时它直接影响你测出来的 QPS。'},
-    {h:'Content-Type 决定怎么解析', p:'application/json 是普通 JSON；text/event-stream 是 SSE 流式。看到流式接口返回一堆乱码，先看这个头。'},
-    {h:'502 与 503 的区别', p:'502 是「我背后的服务给了我一个我看不懂的东西」（通常它挂了）；503 是「我自己现在不接客」（过载/维护）。'}
-  ],
-  cmds:['curl -v http://127.0.0.1:8000/health    # 看完整请求与响应','curl -I http://127.0.0.1:8000/           # 只看响应头','curl -N http://.../v1/chat/completions    # -N 不缓冲，能看流式'],
-  done:['能把 9 个常见状态码各对上一个故障','看到 502 知道先查上游、看到 503 知道是容量问题','能说出 keep-alive 对压测数字的影响']
-},
-'M1-2':{
-  what:'Docker 把「程序 + 它需要的所有东西」打包成一个镜像，跑到哪台机器都一样。镜像 = 只读模板，容器 = 它跑起来的一个实例。',
-  why:'「我这能跑你那不能跑」的终结者；也是后面 K8s 的基础。',
-  items:[
-    {h:'镜像分层，层是只读的', p:'每一条 Dockerfile 指令产生一层，层可以复用。容器在最上面叠一个可写层，删容器时这个可写层一起没了。'},
-    {h:'-p 8080:80 谁在前谁在后', p:'**宿主端口:容器端口**。写反了就是「容器里 8080，你在外面 80 找不到」。'},
-    {h:'-v 卷：数据活过容器', p:'把宿主目录挂进容器，数据实际存在宿主上，容器删了数据还在。这就是「容器无状态、数据外置」。'},
-    {h:'三条最常用的命令', p:'docker ps -a 看所有容器（包括死的）；docker logs -f 跟踪日志；docker exec -it 容器 bash 进去看。'}
-  ],
-  cmds:['docker run -d --name web -p 8080:80 nginx','docker ps -a','docker logs -f web','docker exec -it web bash','docker rm -f web'],
-  done:['能解释容器删了数据为什么还在','能说出 -p 两边各是什么','能进容器里看文件、看环境变量']
-},
-'M1-3':{
-  what:'Dockerfile 是「怎么造这个镜像」的菜谱。写的顺序决定了构建快不快、镜像大不大。',
-  why:'镜像 2GB 还是 200MB，决定了你部署时是等十分钟还是十秒。',
-  items:[
-    {h:'层缓存：改了哪层，后面全重来', p:'所以顺序是「先 COPY requirements.txt → RUN pip install → 最后 COPY 代码」。改代码不会触发重装依赖；反过来写，每次改一行代码都要重装一遍依赖。'},
-    {h:'多阶段构建', p:'第一阶段装编译器和依赖，第二阶段只把产物拷过来。运行镜像里不保留构建工具，体积能砍掉一大半。'},
-    {h:'.dockerignore', p:'把 .git、.venv、node_modules 排除掉，否则它们会被打进构建上下文，又慢又大。'},
-    {h:'slim 基础镜像', p:'python:3.11 有 1GB，python:3.11-slim 只有 150MB 左右，够用就用 slim。'}
-  ],
-  cmds:['docker build -t myapp:0.1 .','docker images','docker history myapp:0.1   # 看每层多大，找肥肉','docker run --rm myapp:0.1'],
-  done:['能解释为什么先 COPY requirements 再 COPY 代码','能把镜像压到 300MB 以下','能说出多阶段构建省掉的是什么']
-},
-'M1-4':{
-  what:'Compose 用一个 yaml 描述「这条服务要起几个容器、它们怎么连」。一条命令全起，一条命令全停。',
-  why:'你不可能每次都手敲三条 docker run 还要记端口。',
-  items:[
-    {h:'services 就是一个个容器', p:'每个 service 有自己的镜像、端口、环境变量、挂载。它们默认在同一个网络里，可以用服务名互相访问。'},
-    {h:'healthcheck 探的是「能不能用」', p:'进程活着不等于服务能用。healthcheck 会真的去请求 /health，失败几次就标记 unhealthy。'},
-    {h:'环境变量注入配置', p:'把密钥、地址写进 environment，而不是硬编码进镜像——镜像可以公开，配置不行。'},
-    {h:'nginx 反代的作用', p:'对外只暴露 nginx 一个端口，后端服务随便换；TLS、限流、灰度也都在这一层做。'}
-  ],
-  cmds:['docker compose up -d','docker compose ps','docker compose logs -f','docker compose down'],
-  done:['一条命令起全栈','能解释 healthcheck 和「进程存活」的区别','能说出为什么前面要放一层 nginx']
-},
-'M1-5':{
-  what:'容器默认看不到显卡。要让容器用上 GPU，得让 Docker 认识 nvidia runtime，并在启动时声明 --gpus all。',
-  why:'不解决这一条，W4 的所有模型实验都只能跑 CPU。',
-  items:[
-    {h:'链路：宿主驱动 → nvidia-container-toolkit → 容器', p:'容器里**不需要**再装 NVIDIA 驱动，它用的是宿主的内核驱动，toolkit 只负责把设备挂进去。'},
-    {h:'nvidia-ctk runtime configure', p:'这条命令把 nvidia runtime 写进 /etc/docker/daemon.json，然后重启 docker 才生效。'},
-    {h:'报错先查上游', p:'容器里 nvidia-smi 失败，第一件事是在宿主（WSL）里跑一次 nvidia-smi。宿主都不行，容器里永远不行。'},
-    {h:'--gpus all 与 --runtime=nvidia', p:'新版 Docker 用 --gpus all 就够了；老写法是 --runtime=nvidia -e NVIDIA_VISIBLE_DEVICES=all。'}
-  ],
-  cmds:['nvidia-smi                                    # 先确认宿主有卡','nvidia-ctk runtime configure --runtime=docker','sudo systemctl restart docker                # WSL 里用 sudo service docker restart','docker run --rm --gpus all nvidia/cuda:12.4.0-base-ubuntu22.04 nvidia-smi'],
-  done:['容器内 nvidia-smi 能看到 3060','能说出「容器里不用装驱动」的原因','报错时知道先查宿主']
-},
-'M1-6':{
-  what:'把镜像导出成一个 tar 文件，拷到没有网络的机器上再导入。这是给客户内网交付的标准动作。',
-  why:'客户现场往往没有外网，pip/docker pull 全不通。',
-  items:[
-    {h:'save 与 export 不是一回事', p:'docker save 保留镜像的层和元数据，能用 load 还原成镜像；docker export 只导出容器的文件系统，**不能**直接 load 成镜像。交付一律用 save。'},
-    {h:'瘦身三手', p:'换 slim 基础镜像、把多条 RUN 合并成一条（少一层）、装完立刻清 apt/pip 缓存。'},
-    {h:'标准交付五步', p:'build → save 成 tar → 校验 md5 → 拷进内网 → load → run 验证。少一步现场就可能翻车。'}
-  ],
-  cmds:['docker save -o app.tar myapp:0.1','md5sum app.tar','docker load -i app.tar','docker run --rm myapp:0.1'],
-  done:['能说出 save 和 export 的区别','能把镜像体积再降 20%','能写出内网交付的五步清单']
-},
-'M1-7':{
-  what:'模型大小、量化等级、显存占用三者是一组换算关系。4B 模型用 4bit 量化大约 2.5GB 权重，6GB 卡能跑，但上下文一长就吃紧。',
-  why:'这是你后面所有实验的地基：不理解这个，调参全靠猜。',
-  items:[
-    {h:'参数量 → 显存（粗略）', p:'显存 ≈ 参数量 × 每参数字节数。FP16 是 2 字节，8bit 是 1 字节，4bit 是 0.5 字节。所以 4B 的 q4 ≈ 2GB 权重，再加 KV cache 和框架开销。'},
-    {h:'量化等级怎么看', p:'GGUF 的 Q4_K_M 是 4bit 混合量化（质量/体积折中），Q8_0 是 8bit。数字越小越省显存，质量略降。'},
-    {h:'两个延迟指标', p:'TTFT（首 token 时间）反映 prefill 速度；TPOT（每 token 时间）反映 decode 速度。对话场景看 TTFT，批处理看总吞吐。'},
-    {h:'Ollama 是最省事的入口', p:'ollama pull qwen3:4b 直接能对话，适合先建立「模型跑起来是什么样」的直觉；但它不是生产引擎。'}
-  ],
-  cmds:['ollama pull qwen3:4b','ollama run qwen3:4b','nvidia-smi --query-gpu=memory.used --format=csv -l 1  # 每秒看显存'],
-  done:['能估算一个模型要多少显存','能说出 q4 与 q8 的取舍','能解释 TTFT 和 TPOT 各反映什么']
-},
-'M1-8':{
-  what:'tcpdump 把网卡上真实流动的包打印出来。抓一次请求，能亲眼看到 TCP 三次握手和 HTTP 报文。',
-  why:'当 curl 报错但看不出原因时，抓包是最后也最硬的证据。',
-  items:[
-    {h:'三次握手', p:'客户端 SYN → 服务端 SYN-ACK → 客户端 ACK。抓包里看到这三个包，说明链路是通的，问题在应用层。'},
-    {h:'-i any -A port 8000', p:'-i any 抓所有网卡，-A 用 ASCII 打印 payload（能看到 GET / HTTP/1.1）。'},
-    {h:'keep-alive 下只握手一次', p:'同一条连接上第二个请求不再握手，这也是为什么它更省。'}
-  ],
-  cmds:['sudo tcpdump -i any -A port 8000','sudo tcpdump -i any -c 20 port 8000   # 抓 20 个包就停'],
-  done:['能从抓包里认出握手三步','能解释为什么第二个请求没有握手','知道抓包要在「服务端」还是「客户端」抓']
-},
-
-'M2-1':{
-  what:'Transformer 是现在所有 LLM 的结构。它把一句话拆成 token，每个 token 都能「看到」其他所有 token（这就是 attention），然后一层层算下去。',
-  why:'不理解结构，就理解不了 KV cache 为什么要缓存、缓存的是什么。',
-  items:[
-    {h:'attention 在算什么', p:'每个 token 生成一个 Query，去和所有 token 的 Key 算相似度，得到权重，再对所有 Value 加权求和。Q/K/V 都是矩阵乘出来的。'},
-    {h:'计算量在哪', p:'序列长度 N 时，attention 的计算量是 O(N²)。上下文翻倍，算力翻四倍——这就是长上下文贵的根源。'},
-    {h:'推理由两部分组成', p:'prefill（一次算完整个输入）和 decode（一个一个吐 token）。两者瓶颈完全不同，见 M2-4。'}
-  ],
-  cmds:['# 不需要跑代码，白纸上推一遍 Q=W_q·x 的形状即可'],
-  done:['能说出 Q/K/V 各是什么','能解释为什么长上下文计算量是平方级']
-},
-'M2-2':{
-  what:'KV cache 是把已经算过的 Key 和 Value 存起来，后面每生成一个 token 直接拿来用，不用把前面的上下文重算一遍。',
-  why:'没有它，生成 1000 个 token 要把前 999 个重算 999 次，慢到不可用。',
-  items:[
-    {h:'为什么只缓存 K 和 V', p:'Q 是当前 token 自己的，用完就丢；K/V 是历史 token 的，后面每个新 token 都要和它们算 attention，所以要留。'},
-    {h:'缓存随上下文线性增长', p:'序列越长、batch 越大，KV cache 越大。它经常比模型权重还占显存——这就是 6GB 卡最痛的地方。'},
-    {h:'prefill 和 decode 都要用它', p:'prefill 阶段一次性把输入的 KV 全算出来存好；decode 阶段每步追加一份。'}
-  ],
-  cmds:['# 白纸推导即可，公式见 M2-3'],
-  done:['能解释为什么只缓存 K/V','能说出 KV cache 什么时候会成为瓶颈']
-},
-'M2-3':{
-  what:'KV cache 显存公式：**2 × 层数 × 头数 × 每头维度 × 序列长度 × batch × 每元素字节数**。前面的 2 是 K 和 V 各一份。',
-  why:'这是你估算「6GB 能不能跑」的唯一工具，也是调 max-model-len 的依据。',
-  items:[
-    {h:'代入一遍就懂了', p:'32 层、32 头、每头 128 维、4k 上下文、batch 1、FP16：2×32×32×128×4096×1×2 ≈ 2.1GB。加到 batch 8 就是 17GB——直接爆。'},
-    {h:'为什么 GQA 能省一半以上', p:'MQA/GQA 让多个 Query 头共享一组 K/V 头，公式里的「头数」变小，KV 直接按比例缩。'},
-    {h:'量化也能省', p:'KV cache 用 FP8/INT8 存，字节数从 2 降到 1，显存直接减半（精度略降）。'}
-  ],
-  cmds:['# 算式示例（FP16）：2*32*32*128*4096*1*2 / 1024**3 ≈ 2.1 GB'],
-  done:['能手算 4B/4k/batch8 的 KV 占用','能解释 GQA 为什么省显存']
-},
-'M2-4':{
-  what:'prefill 是「把整段输入一次性算完」，decode 是「一个一个吐字」。前者吃算力，后者吃显存带宽。',
-  why:'所有推理优化的方向都由这一条决定：想降 TTFT 优化 prefill，想提 tok/s 优化 decode。',
-  items:[
-    {h:'prefill 是 compute-bound', p:'矩阵很大、并行度高，GPU 算力跑满，瓶颈在 FLOPs。'},
-    {h:'decode 是 memory-bound', p:'每步只算一个 token，算力闲着，时间全花在把权重和 KV 从显存搬到计算单元。所以再怎么加算力也没用，要提显存带宽利用率（比如加大 batch）。'},
-    {h:'batch 为什么能救 decode', p:'一次搬权重可以同时服务多个请求，把「搬一次算一个」变成「搬一次算 8 个」，吞吐直接上去。'}
-  ],
-  cmds:['# 观察：nvidia-smi 的 util 在 decode 阶段很低，说明算力闲着'],
-  done:['能解释两个阶段瓶颈为何不同','能说出为什么加 batch 能提吞吐']
-},
-'M2-5':{
-  what:'上下文长度和 batch 是两个直接乘在 KV cache 上的因子，也是压测里最先撞墙的两个旋钮。',
-  why:'调 max-model-len 就是在调这个；不理解就会「一加并发就 OOM」。',
-  items:[
-    {h:'长度是线性、batch 是线性，乘起来是平方级的压力', p:'4k→8k 显存翻倍；batch 1→8 再翻 8 倍。两个一起动，很容易从 2GB 变成 30GB。'},
-    {h:'长上下文还拖慢 prefill', p:'输入越长，prefill 的 O(N²) 越明显，TTFT 直接涨。'},
-    {h:'实践顺序', p:'先定上下文长度（业务决定），再用 batch 和 max-num-seqs 去逼近显存上限，留 10–15% 余量。'}
-  ],
-  cmds:['nvidia-smi --query-gpu=memory.used --format=csv -l 1'],
-  done:['能说出为什么「并发一高就 OOM」','知道要先定长度再调 batch']
-},
-'M2-6':{
-  what:'把公式代进你自己的模型，算出具体数字——这是 Gate 2 的核心，也是面试最容易被追问的一步。',
-  why:'能算，说明你真的懂；不会算，说明你只是背了名词。',
-  items:[
-    {h:'四步算法', p:'① 查层数/头数/头维度 ② 代入 2×L×H×D×S×B×字节 ③ 换算成 GB ④ 加上权重和框架开销，看是否超显存。'},
-    {h:'别忘权重本身', p:'4B 模型 q4 权重约 2GB，KV 2GB，再加 CUDA context 和框架开销 0.5–1GB，6GB 卡基本就满了。'}
-  ],
-  cmds:['# 例：2*32*32*128*4096*8*2 / 1024**3 ≈ 16.8 GB（batch 8 直接爆）'],
-  done:['能在 3 分钟内算出给定配置的 KV 占用，误差 <20%']
-},
-'M2-7':{
-  what:'MQA（多查询）和 GQA（分组查询）让多个 Query 头共享同一组 K/V，从而把 KV cache 按倍数砍小。',
-  why:'这是现代模型能支持长上下文的关键设计之一，面试常问。',
-  items:[
-    {h:'从 MHA 到 GQA', p:'MHA 每个头都有自己的 K/V；GQA 把 32 个头分成 8 组，每组共享一份 K/V，KV 直接变成 1/4。'},
-    {h:'代价是什么', p:'表达能力略降，但实测质量损失很小，换来的是几倍的长上下文能力。'}
-  ],
-  cmds:['# 看模型 config：num_attention_heads 与 num_key_value_heads 的比值就是压缩倍数'],
-  done:['能解释 GQA 省了什么、代价是什么','能从 config 看出压缩倍数']
-},
-
-'M3-1':{
-  what:'PagedAttention 把 KV cache 切成固定大小的 block，像操作系统管理内存分页一样按需分配、用 block table 做映射。',
-  why:'不这么做，KV cache 会因「预留 + 碎片」浪费一半以上显存，能跑的并发直接砍半。',
-  items:[
-    {h:'解决碎片', p:'传统做法按最大长度预留，实际用不满就浪费；分页后按需给 block，用多少给多少。'},
-    {h:'block table 做映射', p:'逻辑上的第几个 block 对应物理上的哪一块，查表即可。共享前缀时还能让多个请求指向同一批物理块。'},
-    {h:'为什么这也是 prefix caching 的基础', p:'前缀相同的请求可以共享物理 block，不用各存一份。'}
-  ],
-  cmds:['# vLLM 启动后看日志里的 GPU blocks 数量，就是它管的分页池'],
-  done:['能说清 PagedAttention 解决的是碎片还是速度','能解释 block table 的作用']
-},
-'M3-2':{
-  what:'continuous batching 是「不等整批做完就换人」：谁的请求结束了，立刻塞新请求进去，让 GPU 一直有活干。',
-  why:'静态 batch 要等最慢的那个，GPU 大量时间空转；连续批处理能把吞吐提高数倍。',
-  items:[
-    {h:'静态批 vs 连续批', p:'静态批：8 个请求一起发、一起等，最长的结束才换下一批。连续批：每个 decode step 都重新组 batch，谁完成谁出局。'},
-    {h:'为什么对推理特别有效', p:'推理的请求长度差异极大，静态批的浪费非常严重。'}
-  ],
-  cmds:['# vLLM 默认开启，观察 max-num-seqs 调整前后的吞吐变化'],
-  done:['能画出静态批与连续批的时间线','能解释它为什么能提吞吐']
-},
-'M3-3':{
-  what:'prefix caching 把多个请求共用的前缀（系统提示词、长文档）算一次、存起来，后续请求直接命中。',
-  why:'客服场景里系统提示词往往几千 token，每个请求都重算就是纯浪费。',
-  items:[
-    {h:'命中条件', p:'前缀必须完全一致（逐 token 相同），差一个字符就不命中。'},
-    {h:'收益与场景', p:'长系统提示 + 多轮对话收益最大；短请求几乎无感。'}
-  ],
-  cmds:['# vLLM: --enable-prefix-caching，对比开关前后的 TTFT'],
-  done:['能说出什么场景收益最大','知道前缀必须逐字相同']
-},
-'M3-4':{
-  what:'量化家族三条线：AWQ、GPTQ 是权重量化（给 vLLM 这类 GPU 引擎用），GGUF 是 llama.cpp 的格式（给 CPU/低显存用）。',
-  why:'选错格式，引擎直接加载不了。',
-  items:[
-    {h:'AWQ / GPTQ', p:'都是 4bit 权重量化，AWQ 对激活值敏感通道更友好、通常质量更稳；GPTQ 生态更早更广。加载后显存约为 FP16 的 1/4。'},
-    {h:'GGUF', p:'llama.cpp 生态的格式，Q4_K_M 是最常用的折中档，能在 CPU 上跑。'},
-    {h:'怎么选', p:'有 GPU 且追求吞吐 → AWQ/GPTQ + vLLM；显存极小或要 CPU → GGUF + llama.cpp。'}
-  ],
-  cmds:['# 看模型仓库名后缀：-AWQ / -GPTQ / .gguf'],
-  done:['能说出三种格式各配什么引擎','知道为什么不能混用']
-},
-'M3-5':{
-  what:'量化的三角：精度、显存、速度。省显存是确定的，质量会略降，速度不一定更快。',
-  why:'很多人以为量化一定变快，实测经常打脸。',
-  items:[
-    {h:'为什么不一定更快', p:'4bit 要反量化回 16bit 再算，多了一步开销；只有内核优化得好（如 Marlin）才真快。'},
-    {h:'质量怎么评估', p:'用固定 prompt 集对比输出，别凭感觉。明显的退化通常出现在推理、代码、长文摘要上。'}
-  ],
-  cmds:['# 固定 5 条 prompt，分别跑 fp16 / q8 / q4，记录输出与 tok/s'],
-  done:['能说出量化的确定收益和不确定收益','能设计一组对比实验']
-},
-'M3-6':{
-  what:'OpenAI 兼容 API 是事实标准：/v1/chat/completions，请求体 messages，响应可以是流式。',
-  why:'兼容它意味着任何现成客户端都能直接接你的服务。',
-  items:[
-    {h:'流式的实现', p:'响应头 Content-Type: text/event-stream，每条消息以 data: 开头，最后 data: [DONE]。'},
-    {h:'为什么必须支持流式', p:'用户等不了十几秒才看到第一个字；流式让 TTFT 变成可感知的指标。'}
-  ],
-  cmds:['curl -N http://127.0.0.1:8000/v1/chat/completions -H "Content-Type: application/json" -d \'{"model":"x","messages":[{"role":"user","content":"hi"}],"stream":true}\''],
-  done:['能手写一个流式请求','能解释 data: 与 [DONE] 的作用']
-},
-'M3-7':{
-  what:'llama.cpp/Ollama 走的是「极致省显存 + CPU 也能跑」，vLLM 走的是「GPU 高吞吐」。两者定位完全不同。',
-  why:'面试常问「为什么 vLLM 比 Ollama 快几倍」，答不出就露底。',
-  items:[
-    {h:'差在哪', p:'vLLM 有 PagedAttention + 连续批处理，专为多并发设计；Ollama 更偏单用户本地体验。'},
-    {h:'什么时候用哪个', p:'自己玩/演示 → Ollama；要抗并发、要压测 → vLLM。'}
-  ],
-  cmds:['# 同一模型分别起两个服务，用同一组并发压测对比'],
-  done:['能说出至少 3 个性能差异的原因']
-},
-'M3-8':{
-  what:'SGLang 的 RadixAttention 用基数树管理 KV 前缀，比线性 prefix cache 更能复用「部分相同」的前缀。',
-  why:'多轮对话、few-shot 场景下收益明显。',
-  items:[
-    {h:'和 prefix caching 的差别', p:'前者只能命中完全相同的前缀，基数树可以命中公共祖先路径。'},
-    {h:'知道即可', p:'这一条属于「了解」，面试能说一句「用基数树做前缀复用」就够了。'}
-  ],
-  cmds:['# 不必动手，知道概念即可'],
-  done:['能用一句话说清它和 prefix caching 的区别']
-},
-
-'M4-1':{
-  what:'推理有四个核心指标：TTFT（首 token 时间）、TPOT（每 token 时间）、吞吐（tok/s 或 req/s）、P99（最慢那 1% 的延迟）。',
-  why:'只报平均值是外行做法——P99 才决定用户体验。',
-  items:[
-    {h:'为什么必须看 P99', p:'平均值好看但 P99 很差，说明存在排队和抖动，真实用户会频繁卡顿。'},
-    {h:'Goodput 是加分项', p:'满足 SLA 的请求占比。它把「快」和「够用」区分开，比单纯 tok/s 更有业务意义。'}
-  ],
-  cmds:['# 客户端打点：t0 → 首个 token 的 t1（TTFT）→ 最后一个 token 的 t2（TPOT=(t2-t1)/(n-1)）'],
-  done:['能说出四个指标各测什么','能解释为什么不能只看平均']
-},
-'M4-2':{
-  what:'压测方法学决定数据可不可信：固定输入输出长度、先预热、多轮取中位、记录环境。',
-  why:'方法错了，跑出来的数字只能自欺欺人。',
-  items:[
-    {h:'先预热再计时', p:'第一次请求要加载模型、分配显存，必须丢掉。'},
-    {h:'固定负载', p:'每次都用同样的输入 token 数和输出 token 数，否则不可比。'},
-    {h:'环境写清楚', p:'插电、性能模式、驱动版本、引擎版本、并发数——少一条别人就复现不了。'}
-  ],
-  cmds:['# 每组配置跑 3 次，取中位数'],
-  done:['能说出至少 4 条让数据可信的规则']
-},
-'M4-3':{
-  what:'vLLM 三个关键旋钮：max-num-seqs（同时处理多少请求）、gpu-memory-utilization（预占多少显存）、max-model-len（最长上下文）。',
-  why:'这三个直接决定吞吐、延迟和会不会 OOM。',
-  items:[
-    {h:'max-num-seqs 是并发上限', p:'调大→吞吐高但延迟差；调小→延迟好但吞吐低。要找拐点。'},
-    {h:'gpu-memory-utilization', p:'默认 0.9，留 10% 给框架。调太高容易 OOM，调太低浪费显存。'},
-    {h:'max-model-len', p:'直接决定 KV cache 池的大小，是 OOM 最常见的原因。'}
-  ],
-  cmds:['vllm serve 模型 --max-num-seqs 8 --gpu-memory-utilization 0.85 --max-model-len 4096'],
-  done:['能说出每个参数调大调小的后果','能做单变量对比实验']
-},
-'M4-4':{
-  what:'并发从 1 扫到 32，画出「吞吐 vs 并发」和「延迟 vs 并发」两条曲线，找拐点。',
-  why:'拐点之前加并发是赚的，之后只是把延迟堆上去。',
-  items:[
-    {h:'拐点长什么样', p:'吞吐曲线开始变平、P99 突然翘起的地方就是。它对应硬件/配置的真实容量。'},
-    {h:'怎么找', p:'1/2/4/8/16/32 各跑一轮，同一组负载，画图看形状。'}
-  ],
-  cmds:['# 每档并发记：吞吐、TTFT P50/P99、TPOT P50/P99、显存峰值'],
-  done:['能画出曲线并指出拐点','能解释拐点由什么决定']
-},
-'M4-5':{
-  what:'显存峰值、GPU 利用率、是否降频——这三个决定你的数据是不是被硬件拖累的。',
-  why:'笔记本用电池会降频，测出来的 tok/s 直接打七折。',
-  items:[
-    {h:'显存峰值怎么采', p:'压测期间每 1 秒 nvidia-smi --query-gpu=memory.used 采样，取最大值。'},
-    {h:'降频怎么判断', p:'看 GPU 时钟和温度，或 nvidia-smi -q -d PERFORMANCE 看 throttle 原因。'}
-  ],
-  cmds:['nvidia-smi --query-gpu=memory.used,utilization.gpu,temperature.gpu,clocks.sm --format=csv -l 1'],
-  done:['能说出怎么证明「没有降频」']
-},
-'M4-6':{
-  what:'成本 = 卡时单价 × 耗时 / 产出 token 数，最终折算成「元 / 百万 token」。',
-  why:'业务方只关心这个数，它比 tok/s 更能说明方案好坏。',
-  items:[
-    {h:'换算一次就懂', p:'假设云卡 3 元/小时，1 小时产出 200 万 token，那成本约 1.5 元/百万 token。'},
-    {h:'离线批处理更看这个', p:'在线场景看 P99，离线场景只看总成本。'}
-  ],
-  cmds:['# 记录：卡时单价、总耗时、总产出 token'],
-  done:['能算出自己方案的元/百万 token']
-},
-
-'M5-1':{
-  what:'K8s 用几个对象描述「跑什么、跑几个、怎么访问」：Pod（最小单位）、Deployment（管副本和滚动更新）、Service（稳定入口）、ConfigMap（配置）。',
-  why:'平台岗的第一道门槛；推理服务的扩缩容也在这里。',
-  items:[
-    {h:'Pod 是最小调度单位', p:'一个 Pod 里可以有一个或多个容器，它们共享网络和存储。'},
-    {h:'Deployment 管「要几个」', p:'声明 replicas: 2，它保证一直有 2 个；挂了自动重建。'},
-    {h:'Service 解决「IP 会变」', p:'Pod 重建 IP 就变，Service 给一个固定名字和虚拟 IP，内部通过它访问。'}
-  ],
-  cmds:['kubectl get pods -o wide','kubectl describe pod <name>','kubectl logs -f <pod>','kubectl get svc'],
-  done:['能说出 Pod/Deployment/Service 各解决什么','能用 describe 看 Pod 为什么起不来']
-},
-'M5-2':{
-  what:'kind 用 Docker 容器当 K8s 节点，几分钟就能在本机起一个真集群。',
-  why:'学 K8s 不需要买云，本地就能练。',
-  items:[
-    {h:'和 minikube 的差别', p:'kind 更轻、启动快、适合 CI；minikube 更接近完整 VM 体验。'},
-    {h:'GPU 的坑', p:'kind 节点是容器，透传 GPU 要额外配置，本地一般先用 CPU 练对象模型。'}
-  ],
-  cmds:['kind create cluster --name lab','kubectl get nodes','kubectl cluster-info','kind delete cluster --name lab'],
-  done:['能在本机起一个集群并跑一个 nginx Pod']
-},
-'M5-3':{
-  what:'要让 Pod 用 GPU，集群必须有 NVIDIA device plugin，然后在 yaml 里声明 nvidia.com/gpu: 1。',
-  why:'不声明就永远调度不到有卡的节点。',
-  items:[
-    {h:'device plugin 的作用', p:'把节点上的 GPU 注册成可调度资源，K8s 才知道「这台机器还有 1 张空闲卡」。'},
-    {h:'资源声明的写法', p:'resources.limits 里写 nvidia.com/gpu: 1。GPU 是整数资源，不支持小数。'}
-  ],
-  cmds:['kubectl get nodes -o json | grep -i nvidia.com/gpu','kubectl apply -f gpu-pod.yaml'],
-  done:['能写一个申请 GPU 的 Pod yaml','知道没 device plugin 时现象是什么']
-},
-'M5-4':{
-  what:'requests 是「至少要给我多少」，limits 是「最多能用多少」。超 limits 会被限流或杀掉。',
-  why:'不设 limits，一个 Pod 能把整台机器吃满，拖死其他服务。',
-  items:[
-    {h:'QoS 三档', p:'requests=limits 是 Guaranteed（最稳）；只设 requests 是 Burstable；都不设是 BestEffort（最先被驱逐）。'},
-    {h:'内存超 limits 会被 OOMKill', p:'内存是不可压缩资源，超了直接杀；CPU 超了只是被限速。'}
-  ],
-  cmds:['kubectl describe pod <name> | grep -A5 Limits','kubectl top pod'],
-  done:['能解释 requests 与 limits 的区别','知道内存超限会被 OOMKill']
-},
-'M5-5':{
-  what:'Prometheus 定时来抓你暴露的 /metrics，把时间序列存下来，再用 Grafana 画图。',
-  why:'没有监控，线上问题只能靠猜。',
-  items:[
-    {h:'指标怎么暴露', p:'应用暴露 /metrics 文本接口，Prometheus 按 scrape_interval 定时拉。'},
-    {h:'推理要盯的指标', p:'QPS、TTFT/TPOT 分位、显存、队列长度、被拒绝请求数。'}
-  ],
-  cmds:['curl http://127.0.0.1:8000/metrics | head','kubectl port-forward svc/prometheus 9090:9090'],
-  done:['能暴露一个自定义指标并被抓到']
-},
-'M5-6':{
-  what:'HPA 根据指标自动调整副本数，比如 CPU 超过 70% 就多起一个 Pod。',
-  why:'流量波动时手工扩缩容不现实。',
-  items:[
-    {h:'默认只认 CPU/内存', p:'要用 QPS、队列长度这类业务指标，得配 custom metrics adapter。'},
-    {h:'扩容有延迟', p:'从指标超阈值到新 Pod 就绪要几十秒，有状态服务还要考虑冷启动。'}
-  ],
-  cmds:['kubectl autoscale deployment api --cpu-percent=70 --min=1 --max=5'],
-  done:['能说出 HPA 为什么不适合直接用在推理服务上']
-},
-'M5-7':{
-  what:'云卡按小时计费，开机就烧钱；脚本先写好、跑完立刻关机，是基本纪律。',
-  why:'一次忘记关机，预算就没了。',
-  items:[
-    {h:'三条纪律', p:'开机前脚本写好；跑完先存结果再关机；用 --max-price 或时限提醒。'},
-    {h:'只补本地做不到的', p:'本地 6GB 跑不了的 FP16 基线、7B/14B 对照，才值得上云。'}
-  ],
-  cmds:['# 关机前：scp 拉回结果 → 确认文件在本地 → 关机'],
-  done:['能列出上云前必须准备好的三件事']
-},
-
-'M6-1':{
-  what:'DDP（数据并行）把同一个模型复制到每张卡，把 batch 切开，每步结束用 all-reduce 把梯度汇总。',
-  why:'训练侧的入门第一课，也是面试必问。',
-  items:[
-    {h:'为什么能提速', p:'每张卡算一部分数据，梯度汇总后等价于大 batch，理论上线性加速（受通信限制）。'},
-    {h:'通信量在哪', p:'每步都要 all-reduce 一次完整梯度，参数量越大通信越贵。'}
-  ],
-  cmds:['torchrun --nproc_per_node=2 train.py'],
-  done:['能画出 DDP 一 step 的流程','能说出 DDP 的瓶颈是什么']
-},
-'M6-2':{
-  what:'ZeRO 把「优化器状态 / 梯度 / 参数」分片到各卡上，Stage 1/2/3 分别切这三样；FSDP 是 PyTorch 对 ZeRO-3 的实现。',
-  why:'不分片，7B 模型全参数训练要上百 GB 显存。',
-  items:[
-    {h:'Stage 1/2/3 各切什么', p:'1 切优化器状态（最省大头），2 再切梯度，3 再切参数。切得越多省得越多，通信也越多。'},
-    {h:'为什么 FSDP 比 DDP 慢一点', p:'每层前向前要 all-gather 参数、反向后再 reduce-scatter，通信次数变多。'}
-  ],
-  cmds:['# FSDP 关键配置：sharding_strategy / mixed_precision / auto_wrap_policy / activation_checkpointing'],
-  done:['能说出三个 Stage 各切什么','能解释省显存换的是什么']
-},
-'M6-3':{
-  what:'张量并行按 hidden 维切权重（层内切），流水并行按层切（层间切）。',
-  why:'单卡放不下模型时，这是唯一出路；Megatron 的核心。',
-  items:[
-    {h:'TP 切哪一维', p:'列并行（ColumnParallel）切输出维，行并行（RowParallel）切输入维，两次切分之间需要一次 all-reduce。'},
-    {h:'PP 的 bubble', p:'流水线在起停阶段有空泡，micro-batch 越多 bubble 占比越小。'}
-  ],
-  cmds:['# 不做实现，讲清切分与通信即可'],
-  done:['能说出 TP 的前向/反向各需要几次通信','能算一次 bubble 占比']
-},
-'M6-4':{
-  what:'集合通信四个原语：all-reduce（求和后所有人都有）、all-gather（拼起来）、reduce-scatter（求和后分片）、broadcast。',
-  why:'所有并行策略最终都落在这些原语上，看不懂它们就看不懂通信开销。',
-  items:[
-    {h:'ring all-reduce 两阶段', p:'先 reduce-scatter 再 all-gather，传输量约 2(N-1)/N × S，N 越大越接近 2S。'},
-    {h:'NVLink 与 PCIe 差一个数量级', p:'这就是为什么拓扑（nvidia-smi topo -m）决定并行策略。'}
-  ],
-  cmds:['nvidia-smi topo -m','# torch.distributed.all_reduce(tensor)'],
-  done:['能说出 all-reduce 的两阶段','知道拓扑为什么影响选型']
-},
-'M6-5':{
-  what:'训练显存 = 参数 + 梯度 + 优化器状态 + 激活值。前三个按参数量算，激活值按 batch × 序列长度算。',
-  why:'估不出这个，就不知道一张卡能训多大模型。',
-  items:[
-    {h:'Adam 的 16 字节', p:'FP16 训练 + Adam：参数 2 + 梯度 2 + 优化器（fp32 主权重 4 + 动量 4 + 方差 4）= 16 字节/参数。7B 就是 112GB。'},
-    {h:'激活值靠 checkpointing 压', p:'activation checkpointing 用重算换显存，能省一大半，代价是慢 30% 左右。'}
-  ],
-  cmds:['# 7B × 16B ≈ 112 GB，单卡放不下 → 必须分片'],
-  done:['能估算一个模型全参数训练的最低显存']
-},
-
-'M7-1':{
-  what:'项目 README 是面试官唯一会认真看的东西：约束、方法、结论、复现方式。',
-  why:'没有文档的项目等于没做过。',
-  items:[
-    {h:'四段结构', p:'① 一句话定位（约束+方法+产出）② 环境与复现 ③ 实验设计 ④ 结论与取舍。'},
-    {h:'必须有免责说明', p:'「消费级笔记本 GPU，绝对值不可比，仅用于同环境横向对比」——这句话本身就是工程素养。'}
-  ],
-  cmds:['# 让别人按 README 在干净环境跑一遍，计时'],
-  done:['别人能照 README 复现你的结果']
-},
-'M7-2':{
-  what:'简历上的项目描述写「约束 → 方法 → 结论」，而不是「负责 XX 模块」。',
-  why:'前者证明判断力，后者只证明你在场。',
-  items:[
-    {h:'一个模板', p:'「在 6GB 消费级显卡上，对三种推理引擎与四种量化方案做系统压测，输出吞吐-延迟-成本三维对比，给出面向在线/离线两类场景的配置建议。」'},
-    {h:'量化成果', p:'能写数字就写数字：QPS 提升多少、显存降多少、P99 从多少降到多少。'}
-  ],
-  cmds:['# 每条简历都问自己：这句话能证明我会什么？'],
-  done:['简历项目段能在 30 秒内被读懂']
-},
-'M7-3':{
-  what:'高频问题有固定套路：KV cache、PagedAttention、量化、吞吐与延迟、显存核算、K8s GPU。',
-  why:'这些是筛人用的，答不上来直接出局。',
-  items:[
-    {h:'每个问题准备三层', p:'一句话定义 → 为什么需要 → 你实测/手算的具体数字。第三层最值钱。'},
-    {h:'不会就说不会', p:'「这块我只到概念层，没做过实验」比硬编可信得多。'}
-  ],
-  cmds:['# 每题录一次音，听自己有没有卡壳'],
-  done:['10 个问题都能在 2 分钟内讲完']
-},
-'M7-4':{
-  what:'投递不是一次性动作，是持续漏斗：投→面→复盘→改简历→再投。',
-  why:'面试失败的信息量比成功大。',
-  items:[
-    {h:'24 小时内复盘', p:'记录被问到的题、答得最差的那题、下次怎么答。'},
-    {h:'控制节奏', p:'一次投 5–10 家，留出准备时间，别一次投完。'}
-  ],
-  cmds:['# 建一个表：公司 / 岗位 / 时间 / 问到的题 / 待补'],
-  done:['每次面试后都有书面复盘']
-},
-'M7-5':{
-  what:'推理/平台/训练三条线的岗位画像不同：推理看 KV cache 与工程权衡，平台看 K8s 与稳定性，训练看并行与显存。',
-  why:'同样叫 AI Infra，问的东西差很远。',
-  items:[
-    {h:'按岗位调重点', p:'投推理岗就把 M2–M4 讲透；投平台岗把 M5 的 K8s 讲透；训练岗补 M6。'},
-    {h:'诚实评估匹配度', p:'别海投，简历与 JD 的关键词对齐才有效率。'}
-  ],
-  cmds:['# 每个 JD 摘 5 个关键词，对比自己会的'],
-  done:['能说出自己最匹配哪条线、差距在哪']
-}
-};
-
-/* =======================================================================
-   产出物样例：不知道写什么的时候，照着这个结构填
-   ======================================================================= */
-const SAMPLE = {
-D1:[
-  {path:'notes/linux.md', desc:'§0 环境事实表。工作电脑这行填满，家里那行先空着，D3 再补。',
-   code:'# Linux 笔记\n\n## §0 环境事实\n\n| 机器 | 发行版 | 内核 | 内存 | 磁盘 | GPU | 用户 |\n|---|---|---|---|---|---|---|\n| 工作电脑 | Ubuntu 24.04 | 6.6.x | 12G | 64G / 剩 28G | 无 | halcyon |\n| 家里 Y9000P | #待验证 | | | | | |\n'},
-  {path:'notes/blocked.md', desc:'卡点台账。今天没卡住就写「今日无」，别空着。',
-   code:'# 卡点记录\n\n> 卡住超过 15 分钟就记一行，先绕过，周末集中解决。\n\n| 日期 | 卡在哪 | 现象 / 报错 | 怎么绕过的 | 状态 |\n|---|---|---|---|---|\n| 2026-12-10 | 今日无 | | | |\n'},
-  {path:'SESSION_LOG.md（追加）', desc:'一天四行，明天你或另一台机器的你靠它接上今天。',
-   code:'## 2026-12-10 工作电脑（2h）\n\n- **做了什么**：两个仓库 --local 设个人邮箱；lab clone 进 WSL ext4；建了 linux.md §0 和 blocked.md；env-check.sh v0.1 出来 4 行\n- **卡在哪**：无\n- **下一步**：D2 用 find/xargs 找大文件，写 biggest-files.sh\n- **需要另一台机器做的**：家里那台 pull 一下，D3 补 GPU\n'},
-  {path:'lab/env-check.sh', desc:'v0.1 只要 4 行。注意开头 set -euo pipefail 和 shebang。',
-   code:'#!/usr/bin/env bash\n# 环境自检：一条命令看清这台机器能干什么\nset -euo pipefail\n\nif [[ "${1:-}" == "--help" ]]; then\n  echo "用法: bash lab/env-check.sh"\n  exit 0\nfi\n\necho "OS:      $(. /etc/os-release && echo "$PRETTY_NAME") / kernel $(uname -r)"\necho "MEM:     $(free -g | awk \'/^Mem:/{print $2"G total"}\')"\necho "DISK:    $(df -h / | awk \'NR==2{print $4" free"}\')"\necho "PYTHON:  $(python3 -V 2>&1)"\n'}
-],
-D2:[
-  {path:'notes/linux.md §1', desc:'三条原则，每条都要写「我什么时候会用到它」。',
-   code:'## §1 文件与权限\n\n- **find vs xargs**：find 负责「找」，把结果交给 xargs 变成下一条命令的参数。find -exec 也能做，但 {} + 是批量传、\\; 是逐个传。\n  - 我用它的时候：清理大日志、找哪次构建留下的 .so 最大\n- **-printf / -exec / +**：-printf 直接输出大小和路径（GNU 专有）；-exec {} + 更省进程；+ 比 \\; 快。\n  - 我用它的时候：sort -rn 前先拿到原始字节数，避免 du -h 的字符串排序问题\n- **chmod 600/644/755**：600 只有我能读写；644 我能写别人能读；755 大家能执行。\n  - 我用它的时候：写 .env 用 600，写脚本用 755\n'},
-  {path:'lab/scripts/biggest-files.sh', desc:'把「找大文件」参数化，以后哪台机器都能用。',
-   code:'#!/usr/bin/env bash\nset -euo pipefail\ndir="${1:-/usr}"\nn="${2:-10}"\nfind "$dir" -xdev -type f -printf \'%s\\t%p\\n\' 2>/dev/null \\\n  | sort -rn | head -"$n" \\\n  | awk -F\'\\t\' \'{printf "%.1fM\\t%s\\n", $1/1048576, $2}\'\n'}
-],
-D3:[
-  {path:'notes/linux.md §2', desc:'三句话：GPU 从哪来、.wslcfg 管什么、为什么不能装驱动。',
-   code:'## §2 WSL 与 GPU 直通\n\n1. WSL 的 GPU 来自 Windows 侧驱动，通过 /dev/dxg 注入，不是在 Linux 里装的。\n2. .wslconfig 在 C:\\Users\\<你>\\.wslconfig，管 memory/processors/swap，改完必须 wsl --shutdown。\n3. 在 WSL 里 apt install nvidia-driver 会覆盖直通机制，把 CUDA 搞坏，只能卸载重来。\n'},
-  {path:'lab/env-check.sh（追加三段）', desc:'加完变 7 行，注意每段都用 ${var:-} 兜底。',
-   code:'gpu_name=$(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null || true)\ngpu_mem=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader 2>/dev/null || true)\ndriver=$(nvidia-smi --query-gpu=driver_version --format=csv,noheader 2>/dev/null || true)\ncuda=$(nvidia-smi 2>/dev/null | grep -o \'CUDA Version: [0-9.]*\' | awk \'{print $3}\' || true)\n\necho "GPU:     ${gpu_name:-none} ${gpu_mem:-无显存信息}"\necho "DRIVER:  ${driver:-none}"\necho "CUDA:    ${cuda:-none}"\n'}
-],
-D4:[
-  {path:'notes/linux.md §3', desc:'六行命令，每行配一句「什么时候用」。这是肌肉记忆，不是笔记。',
-   code:'## §3 起停查六行\n\n| 目标 | 命令 | 什么时候用 |\n|---|---|---|\n| 起服务 | python3 -m http.server 8000 & | 临时验证端口/网络 |\n| 查端口 | ss -lntp "sport = :8000" | 服务起没起、被谁占了 |\n| 验通 | curl -v http://127.0.0.1:8000/ | 应用层能不能响应 |\n| 看进程 | ps -eo pid,stat,%mem,cmd --sort=-%mem | head | 谁在吃资源 |\n| 优雅停 | kill %1 | 让程序存盘退出 |\n| 强杀 | kill -9 <pid> | 卡死不响应 TERM 时 |\n\n进程状态：R 运行 / S 可中断睡眠（最常见）/ D 不可中断 IO / Z 僵尸。\n'},
-  {path:'lab/env-check.sh（8 行定稿）', desc:'输出恰好 8 行，缺什么报 none，不崩。',
-   code:'#!/usr/bin/env bash\nset -euo pipefail\n\nif [[ "${1:-}" == "--help" ]]; then\n  echo "用法: bash lab/env-check.sh"\n  exit 0\nfi\n\necho "OS:      $(. /etc/os-release && echo "$PRETTY_NAME") / kernel $(uname -r)"\necho "MEM:     $(free -g | awk \'/^Mem:/{print $2"G total"}\')"\necho "DISK:    $(df -h / | awk \'NR==2{print $4" free"}\')"\necho "PYTHON:  $(python3 -V 2>&1 || echo none)"\necho "DOCKER:  $(docker --version 2>/dev/null | awk \'{print $3}\' || echo none)"\necho "GPU:     ${GPU_NAME:-none}"\necho "DRIVER:  ${GPU_DRIVER:-none}"\necho "CUDA:    ${GPU_CUDA:-none}" | tee ~/env-report.txt\n'}
-],
-D5:[
-  {path:'notes/network.md §1', desc:'三种「访问不到」的原因，每种配一条验证命令。',
-   code:'## §1 服务起了但外部访问不到\n\n| 原因 | 现象 | 验证命令 |\n|---|---|---|\n| 只绑了回环 | 本机 curl 通，别人不通 | ss -lntp 看到 127.0.0.1:8000 |\n| 防火墙 / 安全组 | 外部连接超时 | nc -zv <ip> 8000 |\n| 端口没映射 | 容器/WSL 里通，外面不通 | docker ps 看 -p；hostname -I |\n\n排查顺序：先 ss 确认监听地址 → 再确认对外 IP → 再确认防火墙。\n'},
-  {path:'lab/scripts/port-who.sh', desc:'给定端口，一条命令回答「谁在占」。',
-   code:'#!/usr/bin/env bash\nset -euo pipefail\nport="${1:?用法: port-who.sh <port>}"\necho "== ss =="\nss -lntp "sport = :$port" || true\necho "== lsof =="\nif command -v lsof >/dev/null; then\n  sudo lsof -nP -iTCP:"$port" -sTCP:LISTEN || true\nelse\n  echo "lsof 未安装：sudo apt install -y lsof"\nfi\n'}
-],
-D6:[
-  {path:'troubleshooting/001-port-conflict.md', desc:'七段模板，重点是「我最初以为是」。面试就讲这一段。',
-   code:'# 001 端口冲突\n\n## 1. 现象\n第二个 python3 -m http.server 8000 启动直接退出，报 OSError: [Errno 98] Address already in use。\n\n## 2. 命令\nss -lntp "sport = :8000"\nlsof -nP -iTCP:8000 -sTCP:LISTEN\n\n## 3. 我最初以为是\n以为上一个进程被 shell 挂住了，kill -9 就能好。实际是另一个窗口的服务占着。\n\n## 4. 根因\n8000 已被前一个没关掉的 http.server 监听。\n\n## 5. 修复\nkill <pid> 后重启；或换端口。\n\n## 6. 如何预防\n起服务前先 ss -lntp "sport = :端口" 看一眼；封装成脚本。\n\n## 7. 面试版三句话\n现象是什么 → 我用哪两条命令定位 → 根因和我最初猜的差在哪。\n'}
-],
-D7:[
-  {path:'notes/weekly/W01.md', desc:'五个块，最后一块只写一件事。',
-   code:'# W01 周复盘（12/10 – 12/16）\n\n## 1. 计划 vs 实际\n计划 D1–D7 全过；实际 ……\n\n## 2. 三个产出物\n1. notes/linux.md（§0–§3，含两台机器事实）\n2. lab/env-check.sh v1.0（8 行，无 GPU 也 exit 0）\n3. troubleshooting/001-port-conflict.md\n\n## 3. 卡住的点（技术 + 心理）\n技术：WSL GPU 直通报错 dxg……\n心理：D5 不想开电脑，因为「网络基础」太抽象\n\n## 4. 新增的「能讲清楚」清单\n- 127.0.0.1 与 0.0.0.0 的区别\n- LISTEN 与 TIME_WAIT 的区别\n\n## 5. 下周唯一必须完成的事\n把三份故障复盘（002/003/004）写完。\n'}
-],
-D8:[
-  {path:'troubleshooting/002-permission.md', desc:'重点写「为什么 1024 以下要特权」和两种解法。',
-   code:'# 002 权限\n\n## 现象\n非 root 启动服务绑 80 端口：Permission denied。\n\n## 命令\npython3 -m http.server 80            # 失败\nls -l /etc/myservice/config.ini      # 看属主与权限\n\n## 根因\n1024 以下端口是特权端口，绑定需要 CAP_NET_BIND_SERVICE；配置文件 600 且属主是 root，普通用户读不到。\n\n## 修复\n1. 反代到高位端口（推荐）：nginx 监听 80，转发到 127.0.0.1:8000\n2. 给二进制授权：sudo setcap cap_net_bind_service=+ep /usr/bin/python3\n3. 配置改成 640 并加入服务用户组\n\n## 预防\n部署脚本检查监听端口是否 ≤1024；配置用组权限而不是 777。\n'}
-],
-D9:[
-  {path:'troubleshooting/003-oom-disk.md', desc:'关键是能读出「谁被杀了、为什么是它」。',
-   code:'# 003 OOM 与磁盘满\n\n## 现象\n压测时进程突然消失，dmesg 出现 Out of memory: Killed process 1234 (python3)。\n\n## 命令\ndmesg | grep -i -E "kill|oom"\ndocker inspect <id> | grep -i oomkilled\ndf -h\ndu -xh / --max-depth=1 | sort -rh | head -5\n\n## 根因\n容器 --memory 超限被 cgroup 杀；OOM Killer 按 oom_score 选进程，内存占用越大越先被杀。\n\n## 预防\n容器加 --memory 与 --memory-swap；监控内存峰值；批大小降一档。\n'}
-],
-D10:[
-  {path:'troubleshooting/004-timewait.md', desc:'解释清楚「端口还在但进程没了」。',
-   code:'# 004 TIME_WAIT 与 SO_REUSEADDR\n\n## 现象\nkill -9 掉服务后立刻重启，报 EADDRINUSE，但 ss 里没有 LISTEN。\n\n## 命令\nss -tan | grep 8000     # 看到 TIME_WAIT\n\n## 根因\n主动关闭连接的一方进入 TIME_WAIT，持续 2MSL（Linux 约 60s），期间端口不可重新 bind。\n\n## 修复\n1. 服务端设置 SO_REUSEADDR（uvicorn 默认已开）\n2. 等 60s\n3. 换端口\n\n## 面试版三句话\nTIME_WAIT 是主动关闭方的状态；它占的是四元组不是进程；SO_REUSEADDR 让 bind 忽略它。\n'}
-],
-D11:[
-  {path:'lab/tools/triage.py', desc:'把三份复盘里重复敲的命令，做成带子命令的小工具。',
-   code:'#!/usr/bin/env python3\n"""故障排查小工具：把重复命令收成一条。"""\nimport argparse, subprocess, sys\n\nCMDS = {"port": ["ss", "-lntp"], "disk": ["df", "-h"], "oom": ["dmesg"]}\n\ndef run(kind: str, port: str | None = None) -> int:\n    if kind == "port" and port:\n        cmd = ["ss", "-lntp", f"sport = :{port}"]\n    else:\n        cmd = CMDS[kind]\n    try:\n        subprocess.run(cmd, check=False)\n        return 0\n    except FileNotFoundError:\n        print(f"[!] 命令不存在: {cmd[0]}", file=sys.stderr)\n        return 1\n\nif __name__ == "__main__":\n    p = argparse.ArgumentParser(description="排障三件套")\n    p.add_argument("kind", choices=CMDS)\n    p.add_argument("--port")\n    a = p.parse_args()\n    sys.exit(run(a.kind, a.port))\n'},
-  {path:'requirements.lock.txt', desc:'不是手写的，是 pip freeze 的输出。',
-   code:'# 生成\npip freeze > requirements.lock.txt\n\n# 另一台机器按它装（版本完全一致）\npip install -r requirements.lock.txt\n'}
-],
-D12:[
-  {path:'lab/lab/asyncio_demo.py', desc:'并发 + 限流。跑完你就懂为什么压测要用协程。',
-   code:'import asyncio, time\n\nasync def work(i: int, sem: asyncio.Semaphore) -> int:\n    async with sem:\n        await asyncio.sleep(0.5)   # 注意：不是 time.sleep\n        return i\n\nasync def main() -> None:\n    sem = asyncio.Semaphore(5)\n    t0 = time.perf_counter()\n    out = await asyncio.gather(*[work(i, sem) for i in range(20)])\n    print(f"20 个请求完成，耗时 {time.perf_counter()-t0:.2f}s")\n\nif __name__ == "__main__":\n    asyncio.run(main())\n'}
-],
-D13:[
-  {path:'lab/lab/app.py', desc:'三个接口，chat 必须是流式。',
-   code:'import time\nfrom fastapi import FastAPI\nfrom fastapi.responses import StreamingResponse\n\napp = FastAPI()\n_hits = {"chat": 0}\n\n@app.get("/health")\ndef health():\n    return {"status": "ok", "version": "0.1"}\n\n@app.get("/metrics")\ndef metrics():\n    return {"chat_total": _hits["chat"]}\n\ndef _gen():\n    for ch in "你好，这是流式输出":\n        time.sleep(0.05)\n        yield f"data: {ch}\\n\\n"\n    yield "data: [DONE]\\n\\n"\n\n@app.post("/v1/chat/completions")\ndef chat():\n    _hits["chat"] += 1\n    return StreamingResponse(_gen(), media_type="text/event-stream")\n'}
-],
-D14:[
-  {path:'troubleshooting/README.md（索引）', desc:'按症状组织，面试前能快速翻。',
-   code:'# 故障复盘索引\n\n| 编号 | 症状关键词 | 日期 | 一句话结论 |\n|---|---|---|---|\n| 001 | 端口被占 / Errno 98 | 12/15 | ss + lsof 定位 PID |\n| 002 | Permission denied / 绑不上 80 | 12/21 | 特权端口 + setcap / 反代 |\n| 003 | 进程消失 / OOMKilled | 12/22 | oom_score + cgroup 限制 |\n| 004 | EADDRINUSE / TIME_WAIT | 12/23 | SO_REUSEADDR |\n'},
-  {path:'notes/blocked.md（预习疑问）', desc:'预习 Docker 时不懂的问题，先记下来，明天动手时解决。',
-   code:'| 日期 | 卡在哪 | 现象 / 报错 | 怎么绕过的 | 状态 |\n|---|---|---|---|---|\n| 12/27 | 镜像层和容器可写层谁先谁后 | 看书没看懂 | 明天 docker history 看一遍 | 待解决 |\n| 12/27 | -p 和 -v 的语法顺序 | 记不住 | 写进命令小抄 | 待解决 |\n| 12/27 | compose 和 docker run 的关系 | 概念模糊 | 明天对比一次 | 待解决 |\n'}
-],
-D15:[
-  {path:'notes/http.md', desc:'两节：状态码对照 + SSE。',
-   code:'# HTTP\n\n## 状态码对照\n\n| 码 | 含义 | 什么故障会出现 |\n|---|---|---|\n| 200 | 成功 | — |\n| 400 | 参数错 | 请求体少字段、JSON 格式错 |\n| 401 | 未认证 | 没带 token / token 过期 |\n| 403 | 无权限 | 有 token 但角色不够 |\n| 404 | 路径错 | 路由没注册 |\n| 429 | 限流 | 并发过高 |\n| 500 | 服务端异常 | 代码抛异常 |\n| 502 | 上游非法响应 | 背后的服务挂了 |\n| 503 | 暂不可用 | 过载 / 重启中 |\n\n## SSE 与流式\n服务端 Content-Type: text/event-stream，每条消息 data: ... 最后 data: [DONE]。\n推理服务必须用它，否则用户要等十几秒才看到第一个字。\n'},
-  {path:'notes/http.md §tcpdump', desc:'抓一次请求，把三次握手画出来。',
-   code:'sudo tcpdump -i any -A port 8000\n\n# 你会看到三段：\n# 1) 握手：SYN → SYN-ACK → ACK\n# 2) 请求：GET / HTTP/1.1 …\n# 3) 响应：HTTP/1.1 200 OK …\n# keep-alive 下第二个请求不会再有握手。\n'}
-],
-D16:[
-  {path:'notes/http.md（补抓包三段式）', desc:'截图 + 三句话解释，面试能讲。',
-   code:'### 一次 curl 的完整链路\n\n1. 三次握手：客户端 SYN → 服务端 SYN-ACK → 客户端 ACK（链路通）\n2. 请求：GET / HTTP/1.1 + Host + User-Agent\n3. 响应：HTTP/1.1 200 OK + Content-Type + 空行 + body\n\n结论：抓包能证明问题在链路层还是应用层。\n'}
-],
-D17:[
-  {path:'notes/docker.md §1', desc:'四个概念 + 我的常用 8 条命令。',
-   code:'# Docker\n\n## 四个词\n- **镜像**：只读模板，分层\n- **容器**：镜像跑起来的实例，最上面一层可写\n- **层**：每条 Dockerfile 指令一层，可复用、按层缓存\n- **仓库**：存镜像的地方（Docker Hub / 私有 registry）\n\n## 我的常用 8 条\n| 目的 | 命令 |\n|---|---|\n| 跑一个容器 | docker run -d --name web -p 8080:80 nginx |\n| 看所有容器 | docker ps -a |\n| 看日志 | docker logs -f web |\n| 进容器 | docker exec -it web bash |\n| 停 | docker stop web |\n| 删 | docker rm -f web |\n| 挂目录 | -v /host/path:/container/path |\n| 看镜像 | docker images |\n'}
-],
-D18:[
-  {path:'deploy/Dockerfile', desc:'多阶段 + slim + 先依赖后代码，目标是 <300MB。',
-   code:'# ---------- 构建阶段 ----------\nFROM python:3.11-slim AS builder\nWORKDIR /app\nCOPY requirements-base.txt .\nRUN pip install --no-cache-dir --prefix=/install -r requirements-base.txt\n\n# ---------- 运行阶段 ----------\nFROM python:3.11-slim\nWORKDIR /app\nCOPY --from=builder /install /usr/local\nCOPY lab/ ./lab/\nEXPOSE 8000\nCMD ["uvicorn", "lab.app:app", "--host", "0.0.0.0", "--port", "8000"]\n\n# .dockerignore 要包含：.git / .venv / __pycache__ / data\n'},
-  {path:'deploy/README.md（构建与运行）', desc:'两条命令，别人能照跑。',
-   code:'## 构建\ndocker build -t aiinfra-api:0.1 -f deploy/Dockerfile .\n\n## 运行\ndocker run --rm -p 8000:8000 aiinfra-api:0.1\n\n## 验证\ncurl -s localhost:8000/health\n'}
-],
-D19:[
-  {path:'deploy/docker-compose.yml', desc:'服务 + nginx 反代 + healthcheck。',
-   code:'services:\n  api:\n    build:\n      context: .\n      dockerfile: deploy/Dockerfile\n    environment:\n      - APP_ENV=dev\n    expose:\n      - "8000"\n    healthcheck:\n      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen(\'http://127.0.0.1:8000/health\')"]\n      interval: 10s\n      timeout: 3s\n      retries: 3\n\n  nginx:\n    image: nginx:alpine\n    ports:\n      - "8080:80"\n    volumes:\n      - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro\n    depends_on:\n      - api\n'}
-],
-D20:[
-  {path:'notes/blocked.md（GPU 透传踩坑）', desc:'三个报错的原文 + 原因，比截图更有用。',
-   code:'| 日期 | 卡在哪 | 现象 / 报错 | 怎么绕过的 | 状态 |\n|---|---|---|---|---|\n| 01/02 | 容器里看不到卡 | docker: Error response from daemon: could not select device driver "" with capabilities: [[gpu]] | 装 nvidia-container-toolkit 并 nvidia-ctk runtime configure --runtime=docker | 已解决 |\n| 01/02 | runtime 改了不生效 | 仍报同样错误 | 改完必须重启 docker：sudo service docker restart | 已解决 |\n| 01/02 | torch 检测不到 CUDA | torch.cuda.is_available() False | 镜像要装 cuda 版 torch，不能用 pip 的 cpu 轮子 | 已解决 |\n'},
-  {path:'02-inference/gpu-in-docker 截图说明', desc:'截图文件名写进这里，方便以后找。',
-   code:'## 容器内 nvidia-smi 成功\n\n- 截图：`02-inference/gpu-docker.png`\n- 命令：docker run --rm --gpus all nvidia/cuda:12.4.0-base-ubuntu22.04 nvidia-smi\n- 关键输出：RTX 3060 Laptop 6144MiB\n- 宿主机：WSL2，驱动来自 Windows 侧\n'}
-],
-D21:[
-  {path:'02-inference/00-docker-basics.md', desc:'目标是「新机器按它 10 分钟复现」。',
-   code:'# Docker 基础（从零到跑起来）\n\n## 1. 装 Docker\n略（见官方脚本），验证：docker run --rm hello-world\n\n## 2. 装 GPU 支持\napt install -y nvidia-container-toolkit\nnvidia-ctk runtime configure --runtime=docker\nsudo service docker restart\ndocker run --rm --gpus all nvidia/cuda:12.4.0-base-ubuntu22.04 nvidia-smi\n\n## 3. 构建并运行本项目\n见 deploy/README.md\n\n## 4. 常见问题\n| 现象 | 原因 | 解法 |\n|---|---|---|\n| could not select device driver | 没装 toolkit | 装 + 配 runtime |\n| permission denied docker.sock | 没加 docker 组 | sudo usermod -aG docker $USER |\n| 镜像 2GB | 单阶段 + 全量依赖 | 多阶段 + slim |\n'}
-],
-D22:[
-  {path:'deploy/README.md（离线交付五步）', desc:'客户内网没有外网，就靠这段。',
-   code:'## 离线交付五步\n\n1. 本机构建：docker build -t aiinfra-api:0.1 .\n2. 导出：docker save -o aiinfra-api-0.1.tar aiinfra-api:0.1\n3. 校验：md5sum aiinfra-api-0.1.tar > aiinfra-api-0.1.tar.md5\n4. 拷贝进内网，校验后导入：docker load -i aiinfra-api-0.1.tar\n5. 启动并验证：docker run --rm -p 8000:8000 aiinfra-api:0.1，curl /health\n\n> 瘦身记录：多阶段 + slim + 合并 RUN，镜像从 1.1G 降到 280M。\n'}
-],
-D23:[
-  {path:'notes/docker.md（运维面）', desc:'OOMKilled 的证据链。',
-   code:'## 资源限制与 OOM\n\ndocker run --rm --memory=128m --memory-swap=128m stress-ng --vm 1 --vm-bytes 256M\n\ndocker inspect <id> --format "{{.State.OOMKilled}}"   # true\ndocker inspect <id> --format "{{.State.ExitCode}}"    # 137 = SIGKILL\n\n## 重启策略\n--restart=always 在进程崩溃时重启；docker stop 是手动停止，不会自动拉起。\n\n## 网络模式\nbridge（默认，端口映射）/ host（共用宿主网络栈，丢端口隔离，冲突风险高）\n'}
-],
-D24:[
-  {path:'troubleshooting/005-rebuild.md', desc:'从零重建 ≤15 分钟，过程中排掉两个故障。',
-   code:'# 005 从零重建演练\n\n## 目标\nrm -f 全部容器与镜像后，按自己的文档在 15 分钟内恢复可访问。\n\n## 实际耗时\n12 分 30 秒（记录：拉基础镜像 4min，pip 依赖 5min，构建 2min，启动 1.5min）。\n\n## 故障 1：docker build 找不到 requirements\n根因：.dockerignore 把 requirements-base.txt 也忽略了。\n\n## 故障 2：容器起来但 curl 超时\n根因：uvicorn 绑了 127.0.0.1，容器内需要 0.0.0.0。\n\n## 预防\n把这两条写进 Dockerfile 注释和 README 检查清单。\n'}
-],
-D25:[
-  {path:'data/raw/exp-001-raw.csv', desc:'原始采样，别在笔记里手打，要能追溯。',
-   code:'timestamp,model,quant,request_id,ttft_ms,output_tokens,total_ms,mem_used_mib\n2027-01-07T20:01:03,qwen3:4b,q4_K_M,1,412,128,4210,2814\n2027-01-07T20:01:12,qwen3:4b,q4_K_M,2,398,128,4098,2830\n2027-01-07T20:01:21,qwen3:4b,q4_K_M,3,455,128,4301,2822\n'},
-  {path:'data/prompts/exp-001-prompts.md', desc:'5 条固定 prompt，后面所有对比都用它。',
-   code:'# 固定 prompt 集（5 条）\n\n1. 用一句话解释什么是 KV cache。\n2. 写一个 bash 函数：判断端口是否被占用。\n3. 把这段话压缩成 50 字摘要：……\n4. 10 个单词的英文自我介绍。\n5. 一个 3 行的 Python 冒泡排序。\n'}
-],
-D26:[
-  {path:'02-inference/exp-001-quant-table.md', desc:'三行表 + 一句结论。',
-   code:'| 量化 | 显存(MiB) | tok/s | 质量(5 条抽检) |\n|---|---|---|---|\n| Q4_K_M | 2814 | 31.2 | 4/5 与 Q8 一致，代码题有小错 |\n| Q8_0 | 4320 | 27.5 | 基准 |\n\n结论：6GB 卡上在线对话选 Q4_K_M（省 1.5G 且更快）；追求代码准确率选 Q8_0，但上下文不能超过 2K。\n'}
-],
-D27:[
-  {path:'experiments/exp-001-ollama-baseline.md', desc:'别人按它复现，末尾必须有一条自己的疑问。',
-   code:'# exp-001 Ollama 基线\n\n## 环境\nRTX 3060 Laptop 6GB / WSL2 / 驱动 xxx / Ollama 0.x / 插电性能模式\n\n## 模型与参数\nqwen3:4b，q4_K_M，temperature=0.7，seed=42\n\n## 方法\n固定 5 条 prompt，每条跑 3 次取中位；nvidia-smi 每秒采样\n\n## 结果\nTTFT 均值 412ms，TPOT 30ms，tok/s 31.2，显存峰值 2814MiB\n\n## 结论\n6GB 卡能流畅跑 4B-q4；上下文超过 4K 后显存吃紧\n\n## 疑问\n为什么 Q8_0 的 tok/s 反而比 Q4_K_M 低？（猜测：反量化开销 / 显存带宽）→ 下一步：换 vLLM 复核\n'}
-],
-D28:[
-  {path:'notes/weekly/W04.md（Gate 1 验收）', desc:'逐条打勾，没过的不进 M2。',
-   code:'# W04 · Gate 1 验收（01/10）\n\n- [x] WSL 内 nvidia-smi 正常\n- [x] 5 条命令完成起停查\n- [x] 四类故障能独立排查（001–004 有复盘）\n- [x] Dockerfile 多阶段，镜像 280MB\n- [x] 容器内 --gpus all 成功（截图在 02-inference）\n- [x] 离线 save/load 在内网验证\n- [x] 仓库有 README + 进度表 + 4 份复盘 + 1 份实验记录\n- [ ] 跑通 4B 模型并能说出量化与显存 → 差一条：还没测 FP16 基线（需要云卡）\n\n## W5 计划\nM2 推理原理：Transformer → KV cache 公式 → 手算 4k/batch8 → Gate 2\n'}
-]
-};
-
-/* =======================================================================
-   任务 ↔ 知识点 映射：每个任务服务于哪些 M-x 知识点
-   ======================================================================= */
-const TASK_K = {
-  D1t1:['M0-6'], D1t2:['M0-6'], D1t3:['M0-1','M0-6'], D1t4:['M0-1','M0-5','M0-6'],
-  D2t1:['M0-1'], D2t2:['M0-5'], D2t3:['M0-1'],
-  D3t1:['M0-10'], D3t2:['M0-10','M0-1'], D3t3:['M0-1','M0-6'], D3t4:['M0-5','M0-10'],
-  D4t1:['M0-2'], D4t2:['M0-2','M0-5'], D4t3:['M0-2'],
-  D5t1:['M0-3'], D5t2:['M0-3'], D5t3:['M0-3','M0-5'],
-  D6t1:['M0-2','M0-4'], D6t2:['M0-4'], D6t3:['M0-4'],
-  D7t1:['M0-5','M0-2'], D7t2:[], D7t3:['M0-6'],
-  D8t1:['M0-1','M0-4'], D8t2:['M0-4'], D8t3:['M0-4'],
-  D9t1:['M0-4','M0-2'], D9t2:['M0-4'], D9t3:['M0-4'],
-  D10t1:['M0-3','M0-2'], D10t2:['M0-3'], D10t3:['M0-3','M0-4'],
-  D11t1:['M0-7'], D11t2:['M0-7','M0-5'], D11t3:['M0-7'],
-  D12t1:['M0-8'], D12t2:['M0-8'], D12t3:['M0-8'],
-  D13t1:['M0-9'], D13t2:['M0-9'], D13t3:['M0-9','M0-2'],
-  D14t1:['M0-4'], D14t2:['M0-6'], D14t3:[],
-  D15t1:['M1-1'], D15t2:['M1-1'], D15t3:['M1-1','M0-9'],
-  D16t1:['M1-8','M0-3'], D16t2:['M1-8'],
-  D17t1:['M1-2'], D17t2:['M1-2'], D17t3:['M1-2'],
-  D18t1:['M1-3','M1-2'], D18t2:['M1-3'], D18t3:['M1-3'],
-  D19t1:['M1-4','M1-1'], D19t2:['M1-4'], D19t3:['M1-4'],
-  D20t1:['M1-5','M1-2'], D20t2:['M1-5'], D20t3:['M1-5'],
-  D21t1:['M1-5','M1-4'], D21t2:['M1-2','M1-3','M1-4','M1-5'], D21t3:['M1-2'],
-  D22t1:['M1-6'], D22t2:['M1-6','M1-3'], D22t3:['M1-6'],
-  D23t1:['M1-2'], D23t2:['M1-2','M1-4'], D23t3:['M1-2'],
-  D24t1:['M1-2','M1-3','M1-4'], D24t2:['M1-4','M1-6'], D24t3:['M1-3'],
-  D25t1:['M1-7'], D25t2:['M1-7','M1-1'], D25t3:['M1-7'],
-  D26t1:['M1-7'], D26t2:['M1-7'], D26t3:['M1-7'],
-  D27t1:['M1-7'], D27t2:['M1-7'], D27t3:[],
-  D28t1:[], D28t2:[], D28t3:[]
-};
-
-/* kid -> {text, level, stage, learnDay, useDays} */
-function knowledgeMap(){
-  const map = {};
-  ROADMAP.forEach(s=>{
-    s.know.forEach((k,i)=>{
-      const kid = s.code + '-' + (i+1);
-      map[kid] = {kid, stage:s.code, level:k[0], text:k[1], learnDay:null, useDays:[]};
-    });
-  });
-  DAYS.forEach(d=>{
-    const seen = [];
-    d.tasks.forEach(t=>{
-      (TASK_K[t.id] || []).forEach(kid=>{
-        if(!map[kid] || seen.includes(kid)) return;
-        seen.push(kid);
-        const m = map[kid];
-        if(!m.learnDay) m.learnDay = d;
-        else if(m.learnDay !== d) m.useDays.push(d);
-      });
-    });
-  });
-  return map;
-}
-let KMAP = null;
-function kmap(){ if(!KMAP) KMAP = knowledgeMap(); return KMAP; }
-
-function dayKids(day){
-  const set = [];
-  day.tasks.forEach(t=>(TASK_K[t.id]||[]).forEach(k=>{ if(!set.includes(k)) set.push(k); }));
-  return set;
-}
-
-/* =======================================================================
-   长期路线：M0–M7（对齐 README 的 20 周）
-   ======================================================================= */
-const ROADMAP = [
-  {id:'M0', code:'M0', name:'计算机基础', weeks:'W1–W2', span:'12/10 – 12/27', hours:'约 40h',
-   goal:'在一台陌生机器上 30 分钟内把环境验明白，能独立排掉端口 / 权限 / 磁盘 / OOM 四类故障。',
-   days:[1,14],
-   know:[
-     ['must','Linux 文件系统与权限（chmod / umask / 符号链接 / 换行符）'],
-     ['must','进程与服务：ps / ss / kill、前后台、起停查四步'],
-     ['must','网络基础：127.0.0.1 vs 0.0.0.0、端口映射、DNS、TCP 三次握手'],
-     ['must','排障四件套：端口冲突 / 权限 / 磁盘满 / OOM'],
-     ['must','Shell：set -euo pipefail、参数默认值、command -v 探测'],
-     ['must','Git 双仓协作、commit 规范、CRLF 与可执行位'],
-     ['must','Python：类型注解、dataclass、venv、ruff'],
-     ['must','asyncio：事件循环、gather、Semaphore —— 压测脚本的地基'],
-     ['know','HTTP 基础：方法、状态码、keep-alive、SSE'],
-     ['must','环境与设备：驱动版本、GPU 直通（/dev/dxg）、WSL 边界、插电与性能模式']
-   ],
-   gate:'Gate 0 · 环境自检',
-   gateItems:[
-     '新机器上 30 分钟内跑出 env-check 报告，无 GPU 也退出码 0',
-     '不看资料说清 127.0.0.1 / 0.0.0.0、LISTEN / TIME_WAIT',
-     '独立排掉端口冲突、权限、磁盘满、OOM 四类问题',
-     '有两份能拿去面试的故障复盘（现象 → 根因 → 修复 → 预防）'
-   ],
-   debt:'欠的债会在 W3 容器和 W6 推理时，以「报错看不懂」的形式一次性还回来。'},
-
-  {id:'M1', code:'M1', name:'容器化与部署', weeks:'W3–W4', span:'12/28 – 01/10', hours:'约 30h',
-   goal:'把一个 HTTP 服务容器化、让容器用上 GPU，并跑通第一个本地 LLM。',
-   days:[15,28],
-   know:[
-     ['must','HTTP 细节：状态码语义、Content-Type、keep-alive'],
-     ['must','Docker：镜像 / 容器 / 层 / volume、端口映射'],
-     ['must','Dockerfile 多阶段构建与层缓存顺序'],
-     ['must','docker compose：编排、healthcheck、环境变量注入'],
-     ['must','GPU 透传：nvidia-container-toolkit、--gpus all'],
-     ['must','离线镜像 docker save / load 与瘦身'],
-     ['must','本地 LLM 跑通与量化等级的直觉'],
-     ['know','tcpdump 抓包与报文三段式解读']
-   ],
-   gate:'Gate 1 · 8 条全绿',
-   gateItems:[
-     'WSL 内 nvidia-smi 正常',
-     '5 条命令完成「起服务 → 查端口 → 看日志 → 查资源 → 停服务」',
-     '独立排查四类故障',
-     'Dockerfile 多阶段构建，镜像 < 300MB',
-     '容器内成功使用 GPU（--gpus all）',
-     '离线导入镜像并在干净环境部署',
-     '仓库有 README + 进度表 + 3 份复盘 + 1 份实验记录',
-     '跑通 4B 级模型，能说出其量化等级与显存占用'
-   ],
-   debt:'不会容器化，后面的 vLLM 部署、K8s 调度全是空中楼阁。'},
-
-  {id:'M2', code:'M2', name:'推理原理', weeks:'W5', span:'01/11 – 01/17', hours:'约 14h',
-   goal:'不靠跑，靠算：能在白纸上估出显存和瓶颈在哪。',
-   know:[
-     ['must','Transformer 结构与 attention 的计算量'],
-     ['must','KV cache 是什么、decode 为什么必须缓存'],
-     ['must','KV 显存公式：2 × layers × heads × head_dim × seq × batch × dtype'],
-     ['must','prefill（compute-bound） vs decode（memory-bound）'],
-     ['must','上下文长度 / batch 对显存与延迟的影响'],
-     ['must','手算：4B 模型 4k 上下文的 KV 占用'],
-     ['know','MQA / GQA 为什么能省 KV']
-   ],
-   gate:'Gate 2 · 会算',
-   gateItems:[
-     '白纸上算出 4B / 32 层 / 32 头 / 128 dim / 4k / batch8 的 KV GB 数，误差 < 20%',
-     '解释为什么 decode 是 memory-bound，prefill 是 compute-bound',
-     '解释 GQA 为什么省显存、代价是什么'
-   ],
-   debt:'不算 KV cache，后面所有调参都是玄学，参数改了也说不出为什么。'},
-
-  {id:'M3', code:'M3', name:'推理引擎', weeks:'W6–W8', span:'01/18 – 02/07', hours:'约 40h',
-   goal:'跑通 vLLM 与另一套引擎，能解释「为什么快」而不只是「能跑」。',
-   know:[
-     ['must','vLLM 架构与 PagedAttention（分页 + block table 映射）'],
-     ['must','continuous batching（连续批处理）为什么提吞吐'],
-     ['must','prefix caching 的适用场景与收益'],
-     ['must','量化家族：AWQ / GPTQ / GGUF 的区别与适用面'],
-     ['must','量化的三角取舍：精度 / 显存 / 速度'],
-     ['must','OpenAI 兼容 API 与流式返回'],
-     ['know','llama.cpp / Ollama 的定位与性能差异'],
-     ['know','SGLang 的 RadixAttention']
-   ],
-   gate:'Gate 3 · 能对比',
-   gateItems:[
-     '同一模型在两种引擎上跑通，说出吞吐差异的 ≥ 3 个原因',
-     '解释 PagedAttention 解决了什么（碎片 / 按需分配 / 共享）',
-     '给出 4bit vs 8bit 的取舍结论，并说明代价'
-   ],
-   debt:'只会 pip install vllm，面试一问「为什么快」就露底。'},
-
-  {id:'M4', code:'M4', name:'性能工程', weeks:'W7、W9–W10', span:'01/25 – 02/21', hours:'约 45h',
-   goal:'用数据说话：一条曲线、一个拐点、两套配置。',
-   know:[
-     ['must','指标：TTFT / TPOT / P50 / P99 / Goodput / tok/s'],
-     ['must','压测方法学：固定负载、预热、多轮取中位，不报平均值了事'],
-     ['must','关键参数：max-num-seqs / gpu-memory-utilization / max-model-len'],
-     ['must','并发扫描与吞吐-延迟曲线的拐点'],
-     ['must','显存峰值、GPU 利用率、是否降频的判断'],
-     ['know','成本核算：元 / 百万 token']
-   ],
-   gate:'Gate 4 · 出曲线',
-   gateItems:[
-     '一张吞吐-延迟曲线，标出拐点并解释成因',
-     '两套场景化配置：在线低延迟 / 离线高吞吐，各带 SLA 达成率',
-     '原始数据可追溯到 CSV，结论能复现'
-   ],
-   debt:'没有数据就没有判断力，简历上只能写「熟悉」，写不出「我测过」。'},
-
-  {id:'M5', code:'M5', name:'平台与调度', weeks:'W11–W13', span:'02/22 – 03/14', hours:'约 36h',
-   goal:'把推理服务搬进集群，能扩缩、能监控。',
-   know:[
-     ['must','K8s 核心对象：Pod / Deployment / Service / ConfigMap'],
-     ['must','kind 起本地集群'],
-     ['must','GPU 调度：device plugin、nvidia.com/gpu、资源声明'],
-     ['must','requests / limits 与 QoS'],
-     ['must','监控：Prometheus 抓指标 + 简单看板'],
-     ['know','HPA 与自定义指标扩缩容'],
-     ['know','云卡成本控制与「开机即用、跑完即关」纪律']
-   ],
-   gate:'Gate 5 · 上集群',
-   gateItems:[
-     'kind 集群里跑起带 GPU 的推理服务，Service 可访问',
-     '有监控面板能看到 QPS / 延迟 / 显存',
-     '能说出 Pod 被 OOMKilled 时去哪里看证据'
-   ],
-   debt:'只会单机跑，投平台岗会被 K8s 一票卡住。'},
-
-  {id:'M6', code:'M6', name:'训练侧补充', weeks:'W14', span:'03/15 – 03/21', hours:'约 14h',
-   goal:'面试问训练侧也接得住：切什么、传多少、显存怎么算。',
-   know:[
-     ['must','DDP 数据并行与 all-reduce'],
-     ['must','ZeRO-1/2/3 与 FSDP 各分什么'],
-     ['must','张量并行 / 流水并行：切哪一维、通信代价'],
-     ['must','通信原语：all-reduce / all-gather / reduce-scatter'],
-     ['must','训练显存核算：参数 + 梯度 + 优化器状态 + 激活']
-   ],
-   gate:'Gate 6 · 能讲清',
-   gateItems:[
-     '说清 DDP / FSDP / TP 各切什么、通信量大致多少',
-     '2 卡跑通一次 DDP 训练并记录 step time',
-     '能估算一个 7B 模型全参数训练的最低显存'
-   ],
-   debt:'只懂推理能进推理岗，但训练侧问题一问就断，天花板变低。'},
-
-  {id:'M7', code:'M7', name:'求职冲刺', weeks:'W15–W20', span:'03/22 – 05/02', hours:'约 60h',
-   goal:'把做过的事讲成别人信的事。',
-   know:[
-     ['must','项目 README 与实验复现路径'],
-     ['must','简历：约束 - 方法 - 结论 三段式'],
-     ['must','10 个高频问题：KV cache / PagedAttention / 量化 / 吞吐延迟 / 显存核算 / K8s GPU …'],
-     ['must','投递节奏与面试复盘'],
-     ['know','岗位画像与自身匹配度']
-   ],
-   gate:'Gate 7 · 能讲 5 分钟',
-   gateItems:[
-     '不看稿讲清项目：约束是什么、方法是什么、结论是什么',
-     '简历投出去能拿到面试',
-     '每次面试后 24 小时内写完复盘'
-   ],
-   debt:'前面全做完但不会讲，等于没做。'}
-];
-
-const BOSSES = [
-  {id:'W1', week:1, title:'W1 验收 · 10 条全绿才进 W2', items:[
-    '两个仓库本周各 ≥3 个 commit，且都已 push',
-    '工作电脑 / 家里两台都能 git clone + git pull，无 CRLF 报错',
-    'notes/linux.md §0 有两台机器的真实环境事实（不是抄的）',
-    '家里 WSL 里 nvidia-smi 显示 RTX 3060 Laptop + 6144MiB',
-    'lab/env-check.sh 8 行、--help 可用、有无 GPU 都退出码 0',
-    'notes/linux.md 有 §1 文件权限 / §2 WSL 与 GPU / §3 起停查六行',
-    'notes/network.md §1 三种「访问不到」的原因 + 验证命令',
-    'troubleshooting/001-port-conflict.md 七段齐全，含「我最初以为是」',
-    '能不看资料口述：127.0.0.1 vs 0.0.0.0、LISTEN vs TIME_WAIT、chmod 600/644/755',
-    'notes/weekly/W01.md 写完，且有下周唯一那件事'
-  ]},
-  {id:'W2', week:2, title:'W2 验收 · 3 份复盘 + 1 个服务', items:[
-    'troubleshooting 下有 002 / 003 / 004 三份，索引已更新',
-    'FastAPI 服务三个接口都能 curl 通，其中 chat 是 SSE 流式',
-    'asyncio demo 能证明 20 并发总耗时 ≈ 单次',
-    'requirements.lock.txt 已进仓库，另一台机器按它装能一致',
-    'README 进度表勾 W2'
-  ]},
-  {id:'W3', week:3, title:'W3 验收 · 容器化 + GPU', items:[
-    'Dockerfile 多阶段构建，镜像 <300MB',
-    'docker compose up -d 一条命令起全栈，nginx 反代可访问',
-    '容器内 nvidia-smi 成功，截图在 02-inference/',
-    '02-inference/00-docker-basics.md 能让新机器 10 分钟复现',
-    'README 进度表勾 W3'
-  ]},
-  {id:'W4', week:4, title:'Gate 1 · 8 条全绿才进 M2', items:[
-    'WSL2 内 nvidia-smi 正常',
-    '能在 Linux 里用 5 条命令完成「起服务 → 查端口 → 看日志 → 查资源 → 停服务」',
-    '能独立排查端口冲突 / 权限 / 磁盘满 / OOM 四类问题',
-    '能写 Dockerfile 并多阶段构建，镜像 <300MB',
-    '容器内成功使用 GPU（--gpus all）',
-    '能离线导入镜像并在干净环境部署',
-    'GitHub 仓库有 README + 进度表 + 3 份故障复盘 + 1 份实验记录',
-    '跑通一个本地 4B 级模型，能说出其量化等级与显存占用'
-  ]}
-];
-
-/* -----------------------------------------------------------------------
-   STUDY：每天的知识点 + 考核题（答对 2/3 通过）
-   ----------------------------------------------------------------------- */
-const STUDY = {
-D1:{know:[
- '两个仓库的分工判据：会被执行的脚本/服务/镜像 → ai-infra-lab；必须和原始数据待在一起的实验记录 → lab；其余纯文字文档 → ai-infra-notes',
- 'git config --local 只作用于当前仓库，--global 作用于这台机器所有仓库',
- 'core.autocrlf=false 让 git 不做换行转换——Windows 侧写出的 CRLF 会让 serve.sh 报 bad interpreter',
- '不要 cp 目录到 WSL：/mnt/d 是 9p 文件系统，小文件慢 5–20 倍，且没有 Unix 权限位（chmod +x 存不住）'
-],quiz:[
- {q:'你写了一个会被执行的 shell 脚本，应该放哪个仓库？',o:['ai-infra-notes','ai-infra-lab','两个都行','放桌面，不进仓库'],a:1,why:'会被执行的产物一律进 lab；notes 只放纯文本文档。'},
- {q:'机器上还有公司项目要用公司邮箱，学习仓库想用个人邮箱，正确做法是？',o:['git config --global user.email 个人邮箱','git config --local user.email 个人邮箱','改 Windows 账户名','删掉公司仓库的 .git 重来'],a:1,why:'--local 只改当前仓库，不污染公司项目。'},
- {q:'为什么不把 D:\\infra-lab 直接 cp 到 WSL 里用？',o:['只是慢一点，能用','会带回 CRLF 且丢执行权限','会覆盖已有仓库','两者完全等价'],a:1,why:'9p 没有 Unix 权限位，Windows 侧又是 CRLF，脚本必然坏。要用 push + clone。'}
-]},
-D2:{know:[
- 'find 的 -printf 是 GNU 专有；-exec {} \\; 逐个执行，{} + 批量传参，后者更快',
- 'xargs 把标准输入变成命令参数；du -h 的输出是字符串，喂给 sort -r 会按字典序排错（9.9M 排在 10M 后）',
- 'find 不加 -xdev 会跨越 /proc、/mnt 等挂载点，变慢甚至卡死',
- 'chmod 600 只有属主读写；644 属主读写、组和其他只读；755 再加执行位'
-],quiz:[
- {q:'du -h 的输出喂给 sort -r 会排错，根本原因是？',o:['du 的输出顺序是随机的','按字符串比较（9.9M 会排在 10M 后面）','sort 不支持文件大小','du -h 会丢失单位'],a:1,why:'要么用 sort -h，要么先输出原始字节数再排。'},
- {q:'find / -name "*.so" 不加 -xdev 的风险是？',o:['找不到文件','会跑进 /proc、/mnt 等挂载点，变慢甚至卡死','会删掉文件','权限不足直接退出'],a:1,why:'-xdev 让它不跨文件系统。'},
- {q:'chmod 644 的含义是？',o:['属主读写，组和其他只读','所有人都可读写','只有属主能读','属主可执行'],a:0,why:'6=读写、4=只读、4=只读。'}
-]},
-D3:{know:[
- 'WSL 的 GPU 驱动由 Windows 侧注入（/dev/dxg），在 WSL 里 apt install nvidia-driver 会破坏 CUDA',
- '.wslconfig 在 C:\\Users\\<你>\\.wslconfig（Windows 侧，不在 WSL 里），改完必须 wsl --shutdown',
- 'memory 取「物理内存 − 6GB」，上限 12GB；装完显卡驱动要重启 Windows（驱动是内核态注入）',
- '/dev/dxg 存在说明直通链路通了；nvidia-smi 显示的 6144MiB 才是这块 3060 Laptop'
-],quiz:[
- {q:'WSL 里 nvidia-smi 看不到显卡，第一步该查？',o:['重装 WSL','Windows 侧 nvidia-smi 是否正常、驱动是否太旧、装完驱动是否重启过','换一块显卡','改 .wslconfig 的 swap'],a:1,why:'WSL 的 GPU 来自 Windows 侧驱动，先排除上游。'},
- {q:'.wslconfig 改完没生效，通常漏了哪一步？',o:['wsl --shutdown','重新登录 Windows','pip install','改 hosts'],a:0,why:'配置只在 WSL 完全关闭后重新读取。'},
- {q:'在 WSL 里 apt install nvidia-driver-535 的后果？',o:['性能更好','会把 CUDA 搞坏，只能卸载重来','没有影响','自动卸载旧驱动'],a:1,why:'Linux 驱动和 WSL 的直通机制冲突。'}
-]},
-D4:{know:[
- 'ss 里 LISTEN 才是真有进程占用；TIME_WAIT 是连接残留（等 2MSL），不代表进程没杀',
- '起服务 → ss -lntp 查端口 → curl 验通 → kill 优雅停；kill -9 是强制',
- '进程状态：R 运行、S 可中断睡眠、D 不可中断睡眠（多在等 IO）、Z 僵尸',
- 'set -u 下引用未定义变量会直接退出，所以要用 ${var:-默认值} 兜底；command -v 探测命令是否存在'
-],quiz:[
- {q:'kill -9 之后 ss 里仍然看到 8000，说明？',o:['进程没杀掉','是 TIME_WAIT 连接残留，进程已死','端口坏了','需要重启系统'],a:1,why:'看状态列，LISTEN 才是占用。'},
- {q:'脚本开头写了 set -u，引用一个未定义变量会？',o:['当作空字符串继续','立即退出','只打印警告','自动创建该变量'],a:1,why:'这就是为什么所有可能为空的变量都要 ${var:-默认值}。'},
- {q:'进程状态 D 表示什么？',o:['正在运行','僵尸进程','不可中断睡眠，通常在等 IO','已停止'],a:2,why:'D 状态杀不掉，要先解决它等的 IO。'}
-]},
-D5:{know:[
- '127.0.0.1 只监听回环（本机）；0.0.0.0 监听所有网卡',
- '「服务起了但访问不到」三种原因：绑了回环 / 防火墙拦截 / 端口没映射（容器 -p、WSL 转发）',
- 'curl -v 的输出能看见 DNS 解析 → TCP 连接 → HTTP 报文三段',
- 'nc -zv 只测端口通不通，不关心协议内容'
-],quiz:[
- {q:'服务绑在 127.0.0.1:8000，另一台机器访问不到，根本原因是？',o:['端口被占用','只监听回环，外部流量进不来','DNS 没配','防火墙没开'],a:1,why:'改绑 0.0.0.0 才能被外部访问。'},
- {q:'只想确认 8000 端口有没有进程在监听，最直接的是？',o:['curl 一次','ss -lntp（或 nc -zv 127.0.0.1 8000）','ping 本机','看 ifconfig'],a:1,why:'ss 直接列出监听者。'},
- {q:'0.0.0.0:8000 与 127.0.0.1:8000 的差别？',o:['没有差别','前者所有网卡可达，后者仅本机回环','前者更安全','后者性能更好'],a:1,why:'绑定地址决定了谁会连得上。'}
-]},
-D6:{know:[
- '端口重复绑定报 OSError: [Errno 98] Address already in use',
- 'lsof -nP -iTCP:8000 -sTCP:LISTEN 能直接找出占用进程',
- 'df 看挂载点用量，du 看目录占用；两者差很多通常是有「已删除但仍被进程打开」的文件',
- 'du -xh --max-depth=1 用来找大目录：-x 不跨文件系统'
-],quiz:[
- {q:'第二个 python -m http.server 8000 会报什么？',o:['Permission denied','OSError: [Errno 98] Address already in use','File not found','Connection refused'],a:1,why:'端口已被占用。'},
- {q:'df 显示盘满了，但 du 加起来远不够容量，最常见原因是？',o:['df 算错了','有文件已删除但仍被进程打开','du 漏算了小文件','文件系统坏了'],a:1,why:'lsof +L1 能找出来，重启进程即释放。'},
- {q:'du 的 -x 参数作用是？',o:['显示大小','不跨文件系统','排除隐藏文件','按修改时间过滤'],a:1,why:'避免跑进 /mnt、/proc 这些挂载点。'}
-]},
-D7:{know:[
- 'env-check 的职责是「报告现状」，不是「断言环境合格」——所以没 GPU 的机器也必须退出码 0',
- 'bash -n 只做语法检查，不执行；shellcheck 做静态检查',
- '跨机适配的关键：缺什么就输出 none 或 not installed，不要让脚本崩',
- 'git tag -a w1-done 给里程碑打标注标签，方便半年后回看'
-],quiz:[
- {q:'在没有 GPU 的工作电脑上跑 env-check，退出码应该是？',o:['1','0','看情况','报错退出'],a:1,why:'脚本报告现状，不该因为缺 GPU 就失败。'},
- {q:'bash -n script.sh 做什么？',o:['执行脚本','只检查语法，不执行','格式化代码','检查权限'],a:1,why:'上线前的第一道最便宜的检查。'},
- {q:'脚本里判断某个命令是否安装，正确写法是？',o:['which xxx 然后 grep','command -v xxx >/dev/null 2>&1','直接调用等它报错','查 /usr/bin 目录列表'],a:1,why:'command -v 是 POSIX 标准做法，不在 PATH 里也能正确返回。'}
-]},
-D8:{know:[
- '644 = 属主读写、组只读、其他只读；600 = 只有属主可读写；755 = 加上执行位',
- '1024 以下端口是特权端口，绑定需要 root 或 CAP_NET_BIND_SERVICE',
- '生产上常见解法是反代到高位端口，而不是给服务 root',
- 'setcap 可以只给某个二进制授予绑定特权端口的能力'
-],quiz:[
- {q:'非 root 用户绑 80 端口失败的根本原因是？',o:['80 端口被占用','1024 以下是特权端口','网络没开','防火墙拦截'],a:1,why:'需要 root 或 CAP_NET_BIND_SERVICE。'},
- {q:'文件 chmod 600 之后，同组其他用户能读吗？',o:['能','不能','只能读','只能写'],a:1,why:'6 只给属主，组和其他都是 0。'},
- {q:'setcap cap_net_bind_service=+ep 的作用是？',o:['提权成 root','允许该二进制绑定特权端口','开放防火墙','修改 SELinux'],a:1,why:'最小授权，比直接跑 root 安全。'}
-]},
-D9:{know:[
- 'OOM Killer 按 oom_score 选进程杀，内存占用越大、权重越高越容易被选',
- '内核日志里能看到 Out of memory: Killed process，用 dmesg | grep -i oom 查',
- '容器的 --memory 由 cgroup 执行，超限时容器内进程被内核杀',
- 'docker inspect 里 OOMKilled: true 是容器被 OOM 杀的确证'
-],quiz:[
- {q:'OOM Killer 选择杀哪个进程的主要依据是？',o:['进程启动时间','oom_score（内存占用与权重）','CPU 占用','进程名'],a:1,why:'所以常看到内存大户先死。'},
- {q:'容器被内核杀掉后，docker inspect 里能看到什么标志？',o:['ExitCode: 137 仅此而已','OOMKilled: true','RestartCount: 1','Status: dead'],a:1,why:'137 只说明被 SIGKILL，OOMKilled 才是确证。'},
- {q:'查内核 OOM 记录的命令？',o:['top','dmesg | grep -i oom','ps aux','journalctl -b 全部翻'],a:1,why:'内核日志里有完整现场。'}
-]},
-D10:{know:[
- '主动关闭连接的一方进入 TIME_WAIT，持续 2MSL（Linux 约 60 秒）',
- 'TIME_WAIT 占着四元组，导致重启服务时绑定失败，但并没有进程在跑',
- 'SO_REUSEADDR 允许在 TIME_WAIT 期间重新绑定端口',
- '现代框架（uvicorn 等）默认已开启复用'
-],quiz:[
- {q:'谁进入 TIME_WAIT 状态？',o:['被动关闭方','主动关闭连接的一方','双方都进','只有内核'],a:1,why:'先发 FIN 的那一方。'},
- {q:'服务重启报 EADDRINUSE，但 ss 里没有 LISTEN，最可能是？',o:['端口被别的程序占了','端口处于 TIME_WAIT','内核 bug','权限不足'],a:1,why:'加上 SO_REUSEADDR 即可立刻重启。'},
- {q:'SO_REUSEADDR 解决什么？',o:['加速连接','允许 TIME_WAIT 期间重新绑定端口','提高带宽','关闭防火墙'],a:1,why:'它让 bind 忽略残留的 TIME_WAIT 连接。'}
-]},
-D11:{know:[
- 'venv 隔离项目依赖，避免和系统 Python 打架',
- 'dataclass 自动生成 __init__、__repr__、__eq__',
- 'requirements.lock.txt 锁定精确版本，是「两台机器一致」的唯一手段',
- 'pip freeze 输出当前环境的精确版本组合'
-],quiz:[
- {q:'为什么要维护 lock 文件？',o:['让 pip 更快','固定精确版本，避免两台机器装出不同组合','减小仓库体积','方便卸载'],a:1,why:'范围版本会漂，漂了之后你会先怀疑自己写的代码。'},
- {q:'dataclass 主要省掉什么？',o:['类型检查','手写 __init__/__repr__/__eq__','依赖安装','日志'],a:1,why:'声明字段即可。'},
- {q:'写运维小工具时，异常处理应该？',o:['except Exception 一把抓','捕获具体异常类型并给出可读报错','不处理，让它崩','全部打印到 stderr 然后退出'],a:1,why:'裸 except 会掩盖真正的错误。'}
-]},
-D12:{know:[
- '事件循环是单线程的：一个协程里有阻塞调用，全部协程都停',
- 'time.sleep 阻塞线程，asyncio.sleep 让出控制权',
- 'asyncio.gather 并发跑多个协程',
- 'Semaphore 限制同时进行的协程数量，用来压测时控并发'
-],quiz:[
- {q:'协程里调用 time.sleep(1) 会怎样？',o:['只阻塞自己','阻塞整个事件循环，其他协程全停','自动切换线程','没有影响'],a:1,why:'这就是为什么协程里只能用 asyncio.sleep。'},
- {q:'20 个各睡 0.5s 的请求用 gather 并发执行，总耗时约？',o:['10 秒','0.5 秒','1 秒','20 秒'],a:1,why:'并发不是排队。'},
- {q:'Semaphore(5) 的作用是？',o:['限制同时进行的协程数不超过 5','让每个协程跑 5 秒','开 5 个线程','限制内存'],a:0,why:'压测里用它把并发钉在固定值。'}
-]},
-D13:{know:[
- '/health 返回服务是否可用与版本，/metrics 暴露计数供采集',
- 'SSE 是 text/event-stream：服务端持续推流，客户端逐块收到',
- '推理服务几乎都用流式，压测才能测出首 token 延迟（TTFT）',
- 'uvicorn 是 ASGI 服务器，启动参数决定 host/port/reload'
-],quiz:[
- {q:'SSE 与一次性 JSON 返回的核心差别？',o:['编码不同','服务端持续推流，客户端逐块收到','SSE 更慢','没有差别'],a:1,why:'所以能先看到第一个 token。'},
- {q:'压测流式接口时，SSE 带来的关键指标是？',o:['总字节数','首 token 延迟（TTFT）','CPU 占用','连接数'],a:1,why:'用户感知的就是这个。'},
- {q:'/health 应该返回什么？',o:['业务数据','服务状态与版本','用户信息','日志'],a:1,why:'它是给探针用的，不是业务接口。'}
-]},
-D14:{know:[
- '镜像 = 只读模板，容器 = 运行实例，数据靠 volume 持久化',
- '故障复盘索引按「症状关键词」组织，面试前能快速翻',
- 'W2 的交付是三份复盘 + 一个可运行服务 + lock 文件',
- '预习只读不动手，避免用忙碌掩盖没学会'
-],quiz:[
- {q:'镜像与容器的关系是？',o:['容器是模板，镜像是实例','镜像是模板，容器是它的运行实例','两者是同一个东西','镜像是容器的备份'],a:1,why:'一个镜像可以起多个容器。'},
- {q:'给 troubleshooting 做索引的最大价值？',o:['显得整齐','面试或排障时按症状快速定位','方便删除','满足格式要求'],a:1,why:'这是面试可讲的资产。'},
- {q:'W2 结束时应该交出什么？',o:['一份读书笔记','002/003/004 三份复盘 + 可运行的 FastAPI 服务','一个 PPT','一段视频'],a:1,why:'手册规定的周交付物。'}
-]},
-D15:{know:[
- '5xx 表示服务端问题：502 是上游返回非法响应，503 是服务暂时不可用',
- '429 表示请求超过限流阈值',
- 'Connection: keep-alive 复用 TCP 连接，减少握手开销',
- 'Content-Type 决定 body 怎么解析'
-],quiz:[
- {q:'502 与 503 的区别？',o:['一样','502 上游返回非法响应，503 服务暂时不可用','502 是客户端错','503 是重定向'],a:1,why:'502 多半是代理背后的服务挂了或崩了。'},
- {q:'429 表示什么？',o:['未授权','请求过多被限流','资源不存在','服务器错误'],a:1,why:'压测时最容易撞到。'},
- {q:'keep-alive 的作用是？',o:['加密连接','复用同一条 TCP 连接','压缩数据','负载均衡'],a:1,why:'减少重复握手，提高吞吐。'}
-]},
-D16:{know:[
- '三次握手：SYN → SYN-ACK → ACK',
- 'tcpdump -i any -A port 8000 可看明文报文',
- 'keep-alive 连接上后续请求不再握手，只会看到数据'
-],quiz:[
- {q:'TCP 三次握手的顺序是？',o:['ACK → SYN → SYN-ACK','SYN → SYN-ACK → ACK','SYN → ACK → SYN-ACK','FIN → ACK → FIN'],a:1,why:'这是抓包里最该认得的三个包。'},
- {q:'抓本机 8000 端口并看明文？',o:['tcpdump -i any -A port 8000','ping 8000','ss -lntp','lsof -i:8000'],a:0,why:'-A 以 ASCII 打印 payload。'},
- {q:'keep-alive 连接上第二次请求，能看到几次握手？',o:['1 次','0 次（复用同一条连接）','2 次','3 次'],a:1,why:'这正是 keep-alive 的意义。'}
-]},
-D17:{know:[
- '镜像分层且只读，容器在其上叠一层可写层',
- '-p 宿主端口:容器端口 做端口映射',
- '-v 挂载卷，数据存在宿主上，容器删了也不丢',
- 'docker ps -a / logs / exec -it 是最常用的三条'
-],quiz:[
- {q:'容器删除后数据还在，因为？',o:['Docker 自动备份','数据在 volume 上，不在容器可写层','镜像里存了数据','系统缓存'],a:1,why:'可写层随容器一起删。'},
- {q:'-p 8080:80 的含义？',o:['容器 8080 转发到宿主 80','宿主 8080 转发到容器 80','开两个端口','映射两个容器'],a:1,why:'左边是宿主，右边是容器。'},
- {q:'镜像层的特点？',o:['可写、独立','只读、可复用、按层缓存','每次重建','不能共享'],a:1,why:'层缓存是构建速度的关键。'}
-]},
-D18:{know:[
- '多阶段构建：构建阶段装依赖，运行阶段只拷贝产物，镜像更小',
- '先 COPY requirements 再 RUN pip install，最后 COPY 代码，利用层缓存',
- '.dockerignore 缩小构建上下文，避免 .git、.venv 被打进去',
- 'python:3.11-slim 比默认镜像小很多'
-],quiz:[
- {q:'多阶段构建的主要收益？',o:['构建更快','运行镜像不带编译依赖，体积更小','自动测试','更安全'],a:1,why:'这是把镜像压到 300MB 以下的主要手段。'},
- {q:'为什么先 COPY requirements.txt 再 COPY 代码？',o:['习惯','改代码时不必重装依赖（层缓存）','减小体积','避免权限问题'],a:1,why:'层缓存按顺序失效，顺序错了每次都重装。'},
- {q:'.dockerignore 的作用？',o:['忽略错误','缩小构建上下文，避免把 .git/.venv 打进镜像','加快网络','指定基础镜像'],a:1,why:'上下文越大构建越慢，还可能泄露敏感文件。'}
-]},
-D19:{know:[
- 'compose 用一个 YAML 描述多容器、网络与依赖关系',
- 'healthcheck 探测的是「服务能不能响应」，不只是进程在不在',
- '环境变量注入配置，避免把密钥写进镜像',
- 'nginx 反代提供统一入口，可做 TLS、限流、灰度'
-],quiz:[
- {q:'healthcheck 与「进程存活」的差别？',o:['没有差别','healthcheck 探测服务是否真能响应','healthcheck 更慢','进程存活更准'],a:1,why:'进程在但服务卡死的情况很常见。'},
- {q:'docker compose logs -f 的作用？',o:['只看最近 10 行','持续跟踪所有服务日志','清理日志','导出日志'],a:1,why:'排查多容器问题的主力命令。'},
- {q:'用 nginx 反代的主要好处？',o:['让服务更快','统一入口与端口，可做 TLS、限流、灰度','减少内存','必须用它'],a:1,why:'对外只暴露一个入口，后端可以随便换。'}
-]},
-D20:{know:[
- '容器用 GPU 需要 nvidia-container-toolkit 把 runtime 注册进 Docker',
- '--gpus all 依赖 nvidia runtime 已配置好，否则容器看不到卡',
- '容器内不需要再装 NVIDIA 驱动，驱动来自宿主',
- '/dev/dxg 是 WSL 的 GPU 直通设备，宿主机上能看到它说明链路通'
-],quiz:[
- {q:'容器内 nvidia-smi 报错，第一顺位该查？',o:['重装 torch','宿主 nvidia-smi 是否正常 + toolkit/runtime 是否配好','换镜像','加显存'],a:1,why:'先把上游排除，再怀疑容器。'},
- {q:'--gpus all 生效的前提是？',o:['装了 CUDA','Docker 已注册 nvidia runtime','有 root 权限','镜像够大'],a:1,why:'注册靠 nvidia-ctk runtime configure。'},
- {q:'容器里还需要再装 NVIDIA 驱动吗？',o:['需要','不需要，用宿主驱动','看情况','必须装同版本'],a:1,why:'容器共享宿主内核驱动。'}
-]},
-D21:{know:[
- '文档的合格线：别人按它能在 10 分钟内复现',
- '/health 里返回 GPU 名称，能一眼确认透传真的成功',
- '踩坑记录要写「现象 + 原因 + 解法」，只写「解决了」等于没写'
-],quiz:[
- {q:'判断一份环境文档好坏的标准是？',o:['排版好看','别人按它能在 10 分钟内复现','字数够多','有截图'],a:1,why:'可复现性是唯一硬指标。'},
- {q:'/health 返回 GPU 名称的价值是？',o:['好看','直接证明容器真拿到了显卡','加速推理','节省显存'],a:1,why:'比看日志快得多。'},
- {q:'踩坑记录最该写什么？',o:['只写结论','现象、原因、解法','心情','耗时'],a:1,why:'下一次遇到同类问题能省半小时。'}
-]},
-D22:{know:[
- 'docker save 保存镜像（含层与元数据），docker load 还原',
- 'docker export 只导出容器文件系统，会丢元数据，不能直接 load 成镜像',
- '瘦身三手：换 slim 基础镜像、合并 RUN 层、清包缓存',
- '离线交付 = save 成 tar → 拷进内网 → load'
-],quiz:[
- {q:'docker save 与 docker export 的差别？',o:['没差别','save 保留镜像层与元数据，export 只导容器文件系统','save 更慢','export 更大'],a:1,why:'交付场景必须用 save。'},
- {q:'镜像瘦身的常见手段？',o:['删日志','换 slim 镜像、合并 RUN 层、清缓存','压缩 tar','改 tag'],a:1,why:'三板斧基本能砍掉一半。'},
- {q:'把镜像交付到无网内网的标准做法？',o:['scp 整个 /var/lib/docker','save 成 tar 拷进去后 load','重新 build','拷贝 Dockerfile'],a:1,why:'这是现场部署的常规动作。'}
-]},
-D23:{know:[
- '--memory 由 cgroup 执行，超限时容器内进程被内核 OOM kill',
- '--restart=always 只在非手动停止时重启；docker stop 后不会自动起',
- 'host 网络模式共用宿主网络栈，失去端口隔离'
-],quiz:[
- {q:'--memory 超限后容器里会发生什么？',o:['自动扩容','进程被内核 OOM kill','容器重启','限速'],a:1,why:'docker inspect 能看到 OOMKilled。'},
- {q:'什么情况下 restart=always 不会重启？',o:['进程崩溃','手动 docker stop','系统重启','OOM'],a:1,why:'手动停止是明确意图。'},
- {q:'host 网络模式的主要代价？',o:['更慢','失去网络隔离，端口直接占用宿主','不兼容 compose','不能访问外网'],a:1,why:'端口冲突风险变高。'}
-]},
-D24:{know:[
- '15 分钟从零重建，是对「文档 + 依赖可复现」的验收',
- '故意注入故障是练定位路径，不是背答案',
- '重建前先确认所需镜像与依赖能否获取'
-],quiz:[
- {q:'为什么要求 15 分钟内从零重建？',o:['为了快','证明文档与依赖真的可复现','节省磁盘','满足格式'],a:1,why:'做不到说明文档还有隐式依赖。'},
- {q:'演练时故意制造故障的意义？',o:['浪费时间','练定位路径而不是背答案','增加难度','考核记忆'],a:1,why:'真实故障不会按剧本出现。'},
- {q:'重建前最该确认的是什么？',o:['端口','所需镜像与依赖能否获取','磁盘','CPU'],a:1,why:'否则会在中途卡在拉不到镜像。'}
-]},
-D25:{know:[
- '4B 模型 q4 量化权重约 2.5G，6GB 显存能跑，但上下文一长就吃紧',
- '首 token 时间（TTFT）主要反映 prefill 阶段',
- '每 token 时间（TPOT）主要反映 decode 阶段',
- '显存占用要用 nvidia-smi 实测，不要靠猜'
-],quiz:[
- {q:'6GB 显存跑 4B 模型的 q4 量化，主要风险是？',o:['跑不起来','上下文或并发一上来就 OOM','太慢','画质差'],a:1,why:'KV cache 随上下文线性增长。'},
- {q:'首 token 时间主要反映哪个阶段？',o:['decode','prefill','网络','磁盘'],a:1,why:'prefill 是并行算整段输入。'},
- {q:'每 token 时间主要反映哪个阶段？',o:['prefill','decode','加载','量化'],a:1,why:'decode 是逐 token 生成，memory-bound。'}
-]},
-D26:{know:[
- 'q4 相比 q8 更省显存，质量略降，速度不一定更快（dequant 有开销）',
- '对比必须固定 prompt 集，否则结论不可比',
- '表格记三列：显存、tok/s、质量'
-],quiz:[
- {q:'q4 相比 q8 通常？',o:['更省显存、质量略降','更费显存','质量更好','速度一定更快'],a:0,why:'省显存是确定的，速度和质量的代价要看实测。'},
- {q:'量化后不一定更快的原因是？',o:['量化没生效','需要 dequant 反量化，内核效率可能更差','显存不够','网络慢'],a:1,why:'省显存 ≠ 省时间。'},
- {q:'判断量化后质量有没有变差，正确做法？',o:['凭感觉','固定 prompt 集逐条对比输出','看模型大小','看 tok/s'],a:1,why:'没有对照就没有结论。'}
-]},
-D27:{know:[
- '可复现的实验记录六要素：环境、模型与量化、参数、prompt、指标、结论',
- '疑问是下一次实验的入口，要写下来',
- '复现对不上数字，常见于版本漂移、随机种子、硬件与量化差异'
-],quiz:[
- {q:'一份能复现的实验记录必须包含？',o:['结论就够了','环境、模型与量化、参数、prompt、指标、结论','截图','代码'],a:1,why:'缺一样就无法复现。'},
- {q:'为什么记录里要写「疑问」？',o:['显得谦虚','它是下一个实验的起点','凑字数','给别人看'],a:1,why:'没有问题就没有下一步。'},
- {q:'复现时数字对不上，最常见的原因是？',o:['运气','版本漂移、随机种子、硬件或量化差异','代码写错','网络'],a:1,why:'所以 lock 文件和种子都要记。'}
-]},
-D28:{know:[
- 'Gate 1 是进入 M2 的硬门槛：没过只补缺口，不进入 Transformer',
- '核心判据：能在一台新机器上 30 分钟内把环境验明白',
- 'M2 第一站是 Transformer 原理与 KV cache 手算'
-],quiz:[
- {q:'Gate 1 有一条没过，正确做法是？',o:['先往下学，回头补','只补缺口，不进入 M2','降低标准','跳过'],a:1,why:'基础不牢，后面每一步都加倍还债。'},
- {q:'Gate 1 最核心的一句话判据是？',o:['能跑 vLLM','能在新机器上 30 分钟内把环境验明白','有 GitHub 仓库','能写 Dockerfile'],a:1,why:'这句话说不出口，W2 之后都会退化成复制粘贴。'},
- {q:'M2 的第一站是什么？',o:['K8s','Transformer 原理与 KV cache 手算','量化','压测'],a:1,why:'这是理解推理性能的根。'}
-]}
-};
-
 const LEVELS = [
   {xp:0,    name:'环境观察员'},  {xp:90,   name:'命令行学徒'},
   {xp:200,  name:'Shell 熟练工'},
@@ -2453,20 +231,20 @@ const ACHS = [
   {id:'first',  icon:'🔥', name:'破冰',      desc:'系统判定通过第一天',      test:()=>clearedDays()>=1},
   {id:'pro3',   icon:'🛠️', name:'三天进阶',  desc:'3 天判定为进阶',          test:()=>proDays()>=3},
   {id:'pro10',  icon:'⚒️', name:'十天进阶',  desc:'10 天判定为进阶',         test:()=>proDays()>=10},
-  {id:'day1',   icon:'📦', name:'首个产出',  desc:'产出物 + 提交 + 考核三锁全开', test:()=>clearedDays()>=1},
+  {id:'day1',   icon:'📦', name:'首个产出',  desc:'确认第一项核心产出', test:()=>clearedDays()>=1},
   {id:'quiz1',  icon:'🧠', name:'第一场小测',desc:'通过任意一关的知识点考核',  test:()=>DAYS.some(d=>quizPassed(d.id))},
   {id:'quiz7',  icon:'🎓', name:'小测连过',  desc:'通过 7 关考核',              test:()=>DAYS.filter(d=>quizPassed(d.id)).length>=7},
   {id:'never15',icon:'🚑', name:'刹车片',    desc:'用过一次抢救版',          test:()=>state.rescueUsed>=1},
   {id:'blocked1',icon:'🆘', name:'诚实',     desc:'记录第一条卡点',          test:()=>state.blocked.length>=1},
-  {id:'gpu',    icon:'🎮', name:'GPU 到手',  desc:'D3 整关清空',             test:()=>dayDone('D3')},
-  {id:'t001',   icon:'🧯', name:'第一份复盘',desc:'D6 整关清空（001 端口冲突）', test:()=>dayDone('D6')},
+  {id:'gpu',    icon:'🎮', name:'GPU 到手',  desc:'D6 家用 GPU 验证',             test:()=>dayDone('D6')},
+  {id:'t001',   icon:'🧯', name:'第一份复盘',desc:'D5 端口冲突复盘', test:()=>dayDone('D5')},
   {id:'envchk', icon:'🧰', name:'env-check v1.0', desc:'D7 整关清空（跨机可用）', test:()=>dayDone('D7')},
   {id:'streak3',icon:'🌱', name:'三日不倒',  desc:'连胜 3 天',  test:()=>state.bestStreak>=3},
   {id:'streak7',icon:'🔥', name:'一周不熄',  desc:'连胜 7 天',  test:()=>state.bestStreak>=7},
-  {id:'w1',     icon:'🚩', name:'W1 通关',   desc:'击破 W1 十条验收',        test:()=>!!state.bosses.W1},
-  {id:'w2',     icon:'🌉', name:'W2 通关',   desc:'3 份复盘 + 1 个服务',     test:()=>!!state.bosses.W2},
+  {id:'w1',     icon:'🚩', name:'W1 通关',   desc:'完成跨机自检',        test:()=>!!state.bosses.W1},
+  {id:'w2',     icon:'🌉', name:'W2 通关',   desc:'流式 mock 和首个模型',     test:()=>!!state.bosses.W2},
   {id:'w3',     icon:'🐳', name:'W3 通关',   desc:'容器化 + GPU 透传',       test:()=>!!state.bosses.W3},
-  {id:'gate1',  icon:'🏆', name:'Gate 1',    desc:'8 条全绿，正式进 M2',     test:()=>!!state.bosses.W4},
+  {id:'gate1',  icon:'🏆', name:'W4 通关',    desc:'完成 KV 容量验证',     test:()=>!!state.bosses.W4},
   {id:'perfect',icon:'✅', name:'达标日',    desc:'单日 1 进阶 或 2 保底',   test:()=>Object.keys(state.bonusDays).length>=1},
   {id:'coin500',icon:'🪙', name:'富甲',      desc:'累计获得 500 金币',       test:()=>state.totalCoins>=500},
   {id:'review1',icon:'📝', name:'复盘者',    desc:'保存 1 次周复盘',         test:()=>Object.keys(state.reviews).length>=1},
@@ -2489,6 +267,18 @@ const DEFAULT = {
 let state;
 
 function normalizeState(){
+  for(const field of ['lessonSteps','lessonNotes']){
+    if(!state[field] || typeof state[field]!=='object') state[field]={};
+  }
+  // Keep the old record intact without applying old day numbers to new topics.
+  if(state.planId !== PLAN_ID){
+    if(state.xp || state.lastSeen || state.updatedAt || Object.keys(state.days || {}).length){
+      state.previousPlan = JSON.parse(JSON.stringify(state));
+    }
+    for(const field of ['tasks','days','quizzes','bosses','stages','reviews']) state[field]={};
+    state.lastSeen=null;
+    state.planId=PLAN_ID;
+  }
   ['tasks','stages','bosses','achievements','quizzes','days','known','bonusDays','wrap','wrapBonus','reviews'].forEach(k=>{
     if(!state[k] || typeof state[k] !== 'object') state[k] = {};
   });
@@ -2522,7 +312,7 @@ function save(){
     state.updatedAt = Math.max(Date.now(), (state.updatedAt || 0) + 1);
     schedulePush();
   }
-  try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+  try{ localStorage.setItem(KEY, JSON.stringify(state)); return true; }catch(e){ toast('浏览器未能保存，请导出备份。'); return false; }
 }
 
 /* =======================================================================
@@ -2566,7 +356,10 @@ function weekProgress(w){
 function bossCount(){ return Object.keys(state.bosses).length; }
 
 function currentDay(){
-  return DAYS.find(d=>!dayDone(d.id)) || null;
+  const pending=DAYS.filter(d=>!dayDone(d.id));
+  const week=weekOfPlan();
+  // 上周未完成的 GPU 任务不阻塞本周无卡任务。
+  return pending.find(d=>d.week===week) || pending.find(d=>d.week>week) || pending[0] || null;
 }
 function expectedDayIdx(){
   const t = dayKey();
@@ -2669,8 +462,7 @@ function addXP(n){
   if(after.lvl > before){
     $('#mlName').textContent = 'Lv.' + after.lvl + ' ' + after.name;
     $('#mlDesc').textContent = after.next ? '下一级还差 ' + (after.next - state.xp) + ' XP。' : '已到当前最高等级。';
-    $('#overlay').classList.add('on');
-    confetti();
+    toast('等级提升 · '+esc(after.name));
   }
 }
 function addCoins(n){
@@ -2707,7 +499,7 @@ function reconcile(){
   let cursor = shiftKey(state.lastSeen, 1), guard = 0;
   const missed = [];
   while(cursor < today && guard++ < 40){
-    if(!isActiveDay(cursor) && !inBufferDay(cursor)) missed.push(cursor);
+    if(cursor >= PLAN_ID && cursor < BUFFER.from && !isActiveDay(cursor)) missed.push(cursor);
     cursor = shiftKey(cursor, 1);
   }
   if(missed.length){
@@ -2784,11 +576,7 @@ function completeTask(taskId, tier){
 function clearBoss(id){
   const b = BOSSES.find(x=>x.id===id);
   if(!b || state.bosses[id]) return;
-  const ds = weekDays(b.week);
-  if(!ds.every(d=>dayDone(d.id))){
-    toast('这个周的学习日还没做完，先别急着验收', 'bad');
-    return;
-  }
+  if(!weekDays(b.week).some(d=>dayDone(d.id))) return;
   if(!confirm('确认「' + b.title + '」的每一条都真的通过了？\n\n（自己骗自己最没意义）')) return;
   state.bosses[id] = Date.now();
   addXP(80); addCoins(40);
@@ -2831,7 +619,7 @@ async function fetchVerify(silent){
     const nd = DAYS.find(d => d.id === after);
     if(nd) toast('⏩ D' + nd.n + ' 已提前到今天 —— 还有精力就直接做', 'gold');
   }
-  if(!silent || changed) render();
+  if(changed) render();
 }
 
 function allCommits(){
@@ -2857,17 +645,16 @@ function daySignal(day){
   const qPass = qScore >= need;
   const qPerfect = qScore >= total && total > 0;
 
-  const commits = allCommits().filter(c => c.date >= day.date);
+  const commits = allCommits().filter(c => c.date >= PLAN_ID &&
+    new RegExp('(?:^|\\s)(?:W'+day.week+'\\s*)?D'+day.n+'(?!\\d)','i').test(c.subject));
   const committed = commits.length > 0;
   const produced = commits.some(c => (c.files || []).some(f => PRODUCE_DIRS.some(d => f.startsWith(d))));
 
   let level = 'none';
-  if(qPass && committed) level = (qPerfect && produced) ? 'pro' : 'lite';
+  if(state.tasks[day.tasks[0].id] || (qPass && committed)) level = (qPerfect && produced) ? 'pro' : 'lite';
 
   const missing = [];
-  if(!qPass) missing.push('考核');
-  if(!committed) missing.push('提交');
-  if(!produced) missing.push('产出物');
+  if(level==='none') missing.push('完成 P0 后确认');
   return {qScore, qTotal:total, qPass, qPerfect, committed, produced, level, missing, commitCount:commits.length};
 }
 
@@ -2895,13 +682,10 @@ function settleAll(){
         if(sig.level === 'pro') toast('🏆 D' + d.n + ' 判定为 <b>进阶</b> · +' + delta + ' XP', 'gold');
         else toast('✅ D' + d.n + ' 判定为 <b>保底</b> · +' + delta + ' XP', 'good');
         const today = dayKey();
-        if(!state.successDays.includes(today)){ state.successDays.push(today); }
+        state.tasks[d.tasks[0].id] = {tier:sig.level,at:Date.now()};
+        afterDelta();
         changed = true;
       }
-    }else{
-      // 仓库回退等导致降级：只记录，不扣分
-      state.days[d.id] = {level:sig.level, at:Date.now()};
-      changed = true;
     }
   });
   if(changed){ state.streak = calcStreak(); refreshAch(); save(); }
@@ -2955,7 +739,7 @@ function renderRepo(){
     const t = new Date(GIT.at);
     box.innerHTML =
       '<div class="card">'
-      + '<h3>🔌 已连接仓库 <span style="font-size:11px;color:var(--dim2);font-weight:600">'
+      + '<h3>已连接仓库 <span style="font-size:11px;color:var(--dim2);font-weight:600">'
       +   '只读 · 最后刷新 ' + String(t.getHours()).padStart(2,'0') + ':' + String(t.getMinutes()).padStart(2,'0') + ':' + String(t.getSeconds()).padStart(2,'0')
       + '</span></h3>'
       + '<p class="sub mono" style="font-size:11.5px;word-break:break-all">' + esc(d.root || '') + '</p>'
@@ -2978,7 +762,7 @@ function renderRepo(){
       + '</p>'
       + '</div>'
 
-      + '<div class="card"><h3>📝 未提交的改动</h3>'
+      + '<div class="card"><h3>未提交的改动</h3>'
       + (files.length
           ? '<div style="overflow-x:auto"><table><thead><tr><th>状态</th><th>文件</th></tr></thead><tbody>'
             + files.map(f=>{
@@ -2989,7 +773,7 @@ function renderRepo(){
           : '<p class="sub" style="color:var(--green);margin:0">工作区干净 —— 该 push 的都推了。</p>')
       + '</div>'
 
-      + '<div class="card"><h3>📜 最近提交</h3>'
+      + '<div class="card"><h3>最近提交</h3>'
       + (commits.length
           ? '<div style="overflow-x:auto"><table><thead><tr><th>sha</th><th>日期</th><th>提交信息</th></tr></thead><tbody>'
             + commits.map(c=>{
@@ -3002,8 +786,8 @@ function renderRepo(){
           : '<p class="sub" style="margin:0">还没有提交记录。</p>')
       + '</div>'
 
-      + '<div class="card"><h3>🔗 commit ↔ 学习日</h3>'
-      + '<p class="sub">按手册的 commit 规范（<span class="mono">W1D1 notes: …</span>）自动对上号。对上号的日子，关卡卡片上会亮「⧉ 已提交」。</p>'
+      + '<div class="card"><h3>commit ↔ 学习日</h3>'
+      + '<p class="sub">按手册的 commit 规范（<span class="mono">W1D1 notes: …</span>）自动对上号。这里列出可供核对的本地提交。</p>'
       + (dayKeys.length
           ? dayKeys.map(k=>{
               const list = GIT.dayMap[k];
@@ -3021,19 +805,19 @@ function renderRepo(){
 
   if(GIT.status === 'err'){
     box.innerHTML =
-      '<div class="card"><h3>🔌 还连不上仓库</h3>'
-      + '<p class="sub">网页单独打开时读不到 git。起一个只读的小桥就行 —— <b>最简单的办法：双击仓库根目录的 <span class="mono">启动仓库桥.bat</span></b>，黑窗口别关，它会自动打开浏览器。</p>'
+      '<div class="card"><h3>还连不上仓库</h3>'
+      + '<p class="sub">网页单独打开时读不到 git。可用本地仓库桥读取 Git 并同步进度 —— <b>最简单的办法：双击仓库根目录的 <span class="mono">启动仓库桥.bat</span></b>，黑窗口别关，它会自动打开浏览器。</p>'
       + '<p class="sub">或者在 PowerShell 里手动跑：</p>'
       + '<pre class="cmd">cd D:\\infra\npython tools\\git_bridge.py</pre>'
       + '<p class="sub">成功时会打印 <span class="mono">http://127.0.0.1:' + GIT.port + '/</span>。'
-      + '页面每 6 秒会自己重连一次，桥起来后不用刷新页面。</p>'
+      + '启动后点击下方重试连接。</p>'
       + '<p class="sub" style="color:var(--red);font-size:11.5px;word-break:break-all">当前错误：' + esc(GIT.error)
       + '（<span class="mono">Failed to fetch</span> = 桥没在跑；<span class="mono">HTTP 404</span> = 端口对了但路径不对）</p>'
       + '<div class="toolrow"><button class="btn lite" data-act="gitRetry">⟳ 重试连接</button>'
       + '<button class="btn ghost" data-act="gitPort">换端口</button></div></div>';
     return;
   }
-  box.innerHTML = '<div class="card"><h3>📡 正在连接仓库…</h3><p class="sub">如果超过几秒没反应，说明本地桥没启动。</p></div>';
+  box.innerHTML = '<div class="card"><h3>正在连接仓库…</h3><p class="sub">如果超过几秒没反应，说明本地桥没启动。</p></div>';
 }
 
 /* =======================================================================
@@ -3044,13 +828,13 @@ const SYNC = {remoteAt:0, remoteMachine:'', pending:false, timer:null, lastErr:'
 function syncReady(){ return GIT.status === 'ok'; }
 
 function schedulePush(){
-  if(!syncReady()) return;
+  if(!syncReady() || SYNC.pending) return;
   if(SYNC.timer) clearTimeout(SYNC.timer);
   SYNC.timer = setTimeout(()=>{ SYNC.timer = null; pushState(true); }, 2500);
 }
 
 async function pushState(quiet){
-  if(!syncReady()) return false;
+  if(!syncReady() || (quiet && SYNC.pending)) return false;
   if(SYNC.remoteAt && SYNC.remoteAt > (state.updatedAt||0) + 1000){
     if(!quiet) toast('远端进度更新，先拉取再推，避免覆盖', 'bad');
     return false;
@@ -3099,11 +883,11 @@ async function checkRemote(){
   SYNC.remoteAt = rAt;
   SYNC.remoteMachine = d.machine || '';
 
-  const localEmpty = (state.xp||0) === 0
+  const localEmpty = !Object.keys(state.lessonSteps).length && !Object.keys(state.lessonNotes).length && (state.xp||0) === 0
     && !Object.keys(state.tasks).length
     && !Object.keys(state.quizzes).length;
 
-  if(localEmpty && rAt > 0){
+  if(localEmpty && !state.previousPlan && !Object.keys(state.reviews).length && rAt > 0){
     applyRemote(r, d.machine);
     return 'imported';
   }
@@ -3169,270 +953,10 @@ function renderHeader(){
   $('#stFreeze').textContent = state.freezes;
 }
 
-function renderToday(){
-  const cur = currentDay();
-  const lag = lagDays();
-
-  // 落后播报
-  const planIdx = expectedDayIdx();
-  let b = '';
-  if(!cur){
-    b = '<div class="alert ok"><div><div class="at">🎉 28 天全部完成</div>'
-      + '<div class="as">按 README 进度表往下走，W5 是 Transformer 与 KV cache 手算。</div></div></div>';
-  }else if(inBuffer()){
-    b = '<div class="alert warn"><div><div class="at">你正在缓冲期（12/17–12/20）</div>'
-      + '<div class="as">只补 W1 没打勾的项 + 复查 D3 GPU + 预习 W2。<b>不开新主题。</b></div></div></div>';
-  }else if(state.skips.includes(dayKey()) && !state.successDays.includes(dayKey())){
-    b = '<div class="alert ok"><div><div class="at">😴 今天已顺延 · 明天继续 D' + cur.n + '</div>'
-      + '<div class="as">不扣分、不断连胜，28 天的收尾日往后挪一天。<b>不用补今天</b>，明天从 D' + cur.n + ' 接着做就行。</div></div></div>';
-  }else{
-    const nDone = clearedDays();
-    const est = shiftKey(dayKey(), Math.max(0, DAYS.length - cur.n));
-    const gap = planIdx > 0 ? planIdx - cur.n : 0;
-    let pace;
-    if(gap > 0) pace = '原计划今天该到 D' + planIdx + '，你现在在 D' + cur.n + ' —— 不补课，按顺序往下做。';
-    else if(gap < 0) pace = '比原计划提前 ' + (-gap) + ' 关。';
-    else pace = '正好按计划。';
-    b = '<div class="alert ok"><div><div class="at">今天第 D' + cur.n + ' 关 · 已判定完成 ' + nDone + '/' + DAYS.length + '</div>'
-      + '<div class="as">' + pace + ' 按「一天一关」算，预计 <b>' + fmtMD(est) + '</b> 走完 28 天；今天多做一关，后面所有日期整体前移一天。</div></div></div>';
-  }
-  $('#lagBanner').innerHTML = b;
-
-  $('#syncBanner').innerHTML = SYNC.pending
-    ? '<div class="alert warn"><div><div class="at">另一台机器有更新的进度</div>'
-      + '<div class="as">来自 ' + esc(SYNC.remoteMachine || '另一台')
-      + ' · ' + new Date(SYNC.remoteAt).toLocaleString('zh-CN')
-      + '。拉取会覆盖这台机器的记录。</div></div>'
-      + '<div style="flex:1"></div>'
-      + '<button class="btn lite" data-act="pullState">⬇ 拉取</button>'
-      + '<button class="btn ghost" data-act="ignorePull">忽略</button></div>'
-    : '';
-
-  if(!cur){
-    $('#tKick').textContent = '全部通关';
-    $('#tTitle').textContent = 'W1–W4 都过了';
-    $('#tGoal').textContent = '四个验收全绿。下一步是 W5：Transformer 原理 + KV cache 手算。';
-    $('#tMeta').innerHTML = '';
-    $('#tLocks').innerHTML = '';
-    $('#tKids').innerHTML = '';
-    $('#tVerdict').className = 'verdict pro';
-    $('#tVerdict').textContent = '🏆 28 天全部完成';
-    $('#tTasks').innerHTML = '<div style="padding:16px;text-align:center;color:var(--green)">没有待办任务了。</div>';
-    $('#tQuizBtn').style.display = 'none';
-  }else{
-    const sig = daySignal(cur);
-    $('#tQuizBtn').style.display = '';
-    $('#tQuizBtn').dataset.id = cur.id;
-    const sb = $('#tSampleBtn');
-    if(sb){ sb.style.display = SAMPLE[cur.id] ? '' : 'none'; sb.dataset.id = cur.id; }
-    $('#tKick').textContent = 'D' + cur.n + ' · ' + WEEK_META[cur.week].tag + ' · ' + cur.hours + 'h · '
-      + (cur.machine === 'home' ? '🏠 家里 Y9000P' : '💻 工作电脑');
-    $('#tTitle').textContent = cur.theme;
-    $('#tGoal').textContent = cur.goal;
-    $('#tMeta').innerHTML =
-        '<span class="tag d">📅 今天 · 原计划 ' + cur.date.slice(5).replace('-','/') + ' ' + cur.wd + '</span>'
-      + '<span class="tag ' + (cur.machine==='home'?'h':'') + '">' + (cur.machine==='home'?'🏠 需要在家里做':'💻 工作电脑也能做') + '</span>'
-      + '<span class="tag wk">必须留下：' + esc(cur.deliver.split('·')[0].trim()) + '</span>';
-
-    $('#tLocks').innerHTML =
-        lockHTML('📁','产出物', sig.produced, '提交里要出现 notes/ 、troubleshooting/ 或 lab/ 的文件')
-      + lockHTML('📝','提交', sig.committed, 'D' + cur.n + ' 计划日之后至少一次 commit（两仓库都算）')
-      + lockHTML('🧠','考核', sig.qPass, '答对 ' + quizNeed(cur.id) + '/' + sig.qTotal + ' 算保底，全对才进进阶');
-
-    const dk = dayKids(cur);
-    const km = kmap();
-    $('#tKids').innerHTML = dk.length
-      ? '<span>今天覆盖的知识点：</span>' + dk.map(kid=>{
-          const k = km[kid] || {};
-          const first = k.learnDay && k.learnDay.id === cur.id;
-          const label = first ? '首学' : ('复用在 D' + (k.learnDay ? k.learnDay.n : '?'));
-          return '<span class="kchip" title="' + esc(k.text || '') + '">' + kid + ' · ' + label + '</span>';
-        }).join('')
-        + '<button class="btn ghost" data-act="kmap" style="padding:3px 9px;font-size:11px;margin-left:6px">全部 ' + Object.keys(km).length + ' 条 ›</button>'
-      : '<span>今天以复盘 / 收尾为主，不新学知识点。</span>';
-
-    const v = $('#tVerdict');    if(sig.level === 'pro'){
-      v.className = 'verdict pro';
-      v.textContent = '🏆 进阶完成 · 三把锁全开（' + dayPts(cur,'pro') + ' XP 已记）';
-    }else if(sig.level === 'lite'){
-      v.className = 'verdict lite';
-      v.textContent = '✅ 保底完成 · 还差「产出物」才能升进阶（' + dayPts(cur,'lite') + ' XP 已记）';
-    }else{
-      v.className = 'verdict none';
-      v.textContent = '⏳ 还没完成 · 还差：' + sig.missing.join(' + ');
-    }
-
-    $('#tTasks').innerHTML = cur.tasks.map((t,i)=>taskRow(cur.id, t, i)).join('');
-  }
-
-  // 长期位置
-  const stg = ROADMAP[currentStageIdx()];
-  $('#tLong').innerHTML = '长期位置：<b>' + stg.code + ' ' + esc(stg.name) + '</b> · 第 '
-    + weekOfPlan() + '/20 周 · 下一站 <b>' + esc(stg.gate.split('·')[0].trim()) + '</b>'
-    + '<span style="flex:1"></span>'
-    + '<button class="btn ghost" data-act="tab" data-tab="road" style="padding:4px 10px;font-size:11.5px">看全程路线 ›</button>';
-
-  // 核对状态提示
-  const si = $('#tSyncInfo');
-  if(si){
-    si.textContent = VERIFY.status === 'ok'
-      ? '仓库已核对 · ' + new Date(VERIFY.at).toLocaleTimeString('zh-CN')
-      : (VERIFY.status === 'err' ? '桥没连上，判定暂停（仅考核计分）' : '正在核对…');
-  }
-
-  // 收工三件事
-  const today = dayKey();
-  const w = state.wrap[today] || {};
-  const items = [
-    {k:'log', t:'SESSION_LOG.md 四行', d:'做了什么 / 卡在哪 / 下一步 / 需要另一台机器做的'},
-    {k:'push',t:'两个仓库都 push',      d:'只动了一边就只推那一边；有提交当天必须推走'},
-    {k:'todo',t:'TODO.md 写明天第一条命令', d:'具体到能粘贴执行的那一条'}
-  ];
-  $('#wrapBox').innerHTML = items.map(it=>(
-    '<div class="wchk ' + (w[it.k]?'on':'') + '" data-act="wrap" data-k="' + it.k + '">'
-    + '<div class="bx">' + (w[it.k]?'✓':'') + '</div>'
-    + '<div><div class="wt">' + it.t + '</div><div class="wd">' + it.d + '</div></div></div>'
-  )).join('');
-
-  // 总进度
-  const total = DAYS.length;
-  const nPro = DAYS.filter(d=>dayLevel(d.id)==='pro').length;
-  const nLite = DAYS.filter(d=>dayLevel(d.id)==='lite').length;
-  const done = nPro + nLite;
-  $('#progStats').innerHTML = [
-    {v:done+' / '+total, k:'整关完成', hi:true},
-    {v:nPro+' 天', k:'进阶'},
-    {v:nLite+' 天', k:'保底'},
-    {v:bossCount()+' / 4', k:'验收击破'}
-  ].map(x=>'<div class="stat '+(x.hi?'hi':'')+'"><div class="v">'+x.v+'</div><div class="k">'+x.k+'</div></div>').join('');
-  $('#progBar').style.width = Math.round(done/Math.max(1,total)*100) + '%';
-  $('#progLeft').textContent = 'D1–D28 已完成 ' + done + ' 天';
-  $('#progRight').textContent = '还剩 ' + (total-done) + ' 天';
-}
-
-function taskHTML(t){
-  const rec = state.tasks[t.id];
-  const tier = rec ? rec.tier : null;
-  let act;
-  if(tier === 'pro') act = '<div class="badge-done">✓ 进阶完成</div>';
-  else if(tier === 'lite'){
-    act = '<div class="badge-done">✓ 保底完成</div>'
-      + '<button class="btn pro" data-act="task" data-id="'+t.id+'" data-tier="pro" style="padding:6px 8px">补到进阶 +12</button>';
-  }else{
-    act = '<button class="btn lite" data-act="task" data-id="'+t.id+'" data-tier="lite">保底 +10</button>'
-        + '<button class="btn pro" data-act="task" data-id="'+t.id+'" data-tier="pro">进阶 +22</button>';
-  }
-  return '<div class="task'+(rec?' done':'')+'"><div class="tmain">'
-    + '<div class="ttitle">'+esc(t.title)+'</div>'
-    + '<div class="tdesc lite"><b>保底</b>'+esc(t.lite)+'</div>'
-    + '<div class="tdesc pro"><b>进阶</b>'+esc(t.pro)+'</div>'
-    + '</div><div class="tact">'+act+'</div></div>';
-}
-
-function lockHTML(icon, name, on, hint){
-  return '<div class="lock ' + (on?'on':'') + '">' + icon + ' ' + name + (on?' ✓':' ✕')
-    + '<small>' + esc(hint) + '</small></div>';
-}
-
-function taskRow(dayId, t, i){
-  const kids = TASK_K[t.id] || [];
-  return '<div class="taskrow" data-act="openTask" data-day="' + dayId + '" data-i="' + i + '">'
-    + '<div class="ti">' + (i+1) + '</div>'
-    + '<div class="tb"><div class="tt">' + esc(t.title) + '</div>'
-    + '<div class="ts">' + esc(t.lite) + '</div>'
-    + (kids.length ? '<div>' + kids.map(k=>'<span class="kchip">' + k + '</span>').join('') + '</div>' : '')
-    + '</div>'
-    + '<div class="arrow">›</div></div>';
-}
-
-function studyRow(d){
-  const s = STUDY[d.id];
-  if(!s) return '';
-  const q = state.quizzes[d.id];
-  const need = quizNeed(d.id);
-  const passed = quizPassed(d.id);
-  let st;
-  if(passed){
-    st = '<span class="tag" style="color:var(--green);border-color:rgba(61,220,151,.4);background:rgba(61,220,151,.1)">考核 ✓ '
-       + q.score + '/' + s.quiz.length + '</span>';
-  }else if(q){
-    st = '<span class="tag h">考核未过 ' + q.score + '/' + s.quiz.length + '（需 ' + need + '）</span>';
-  }else{
-    st = '<span class="tag h">考核未做</span>';
-  }
-  return '<div class="studyrow">'
-    + '<button class="btn lite" data-act="study" data-id="' + d.id + '">📖 知识点与考核（' + s.quiz.length + ' 题）</button>'
-    + (SAMPLE[d.id] ? '<button class="btn gold" data-act="sample" data-id="' + d.id + '">📄 产出物样例</button>' : '')
-    + st
-    + '</div>';
-}
-
-function stageProgress(st){
-  if(!st.days) return {done:0, total:0, pct:0, has:false};
-  const ds = DAYS.filter(d=>d.n>=st.days[0] && d.n<=st.days[1]);
-  const done = ds.filter(d=>dayDone(d.id)).length;
-  return {done, total:ds.length, pct:Math.round(done/Math.max(1,ds.length)*100), has:true};
-}
-function currentStageIdx(){
-  for(let i=0;i<ROADMAP.length;i++){
-    const p = stageProgress(ROADMAP[i]);
-    if(!p.has) return i;
-    if(p.done < p.total) return i;
-  }
-  return ROADMAP.length-1;
-}
 function weekOfPlan(){
   const start = keyToDate(DAYS[0].date);
   const days = Math.floor((Date.now() - start.getTime())/86400000);
-  return Math.max(1, Math.min(20, Math.floor(days/7)+1));
-}
-
-/* 日期不再钉死：未完成的关显示「预计」，完成的关显示「实际」，做完一关整体前移一天 */
-function dayDisplayDate(day){
-  const rec = state.days[day.id];
-  if(rec && rec.at) return {text: fmtMD(dayKey(rec.at)), kind:'done'};
-  const cur = currentDay();
-  if(!cur) return {text: fmtMD(day.date), kind:'plan'};
-  const delta = day.n - cur.n;
-  if(delta === 0) return {text:'今天', kind:'today'};
-  if(delta > 0) return {text:'预计 ' + fmtMD(shiftKey(dayKey(), Math.min(delta, 400))), kind:'est'};
-  return {text: fmtMD(day.date), kind:'past'};
-}
-
-let roadMode = 'stages';   // 'stages' | 'table'
-let mapInited = false;
-
-function kTable(){
-  const km = kmap();
-  const rows = [];
-  ROADMAP.forEach(s=>{
-    s.know.forEach((k,i)=>{
-      const kid = s.code + '-' + (i+1);
-      const m = km[kid] || {};
-      rows.push({
-        kid, text:k[1], level:k[0], stage:s.code,
-        known: !!state.known[s.code + ':' + i],
-        learn: m.learnDay || null, use: m.useDays || []
-      });
-    });
-  });
-  let html = '<div class="card" style="padding:14px 18px"><p class="sub" style="margin:0">'
-    + '全部 <b>' + rows.length + '</b> 个知识点。点任意一行，看它由哪天的哪些任务教、后面哪天还会用到。</p></div>'
-    + '<div class="card"><div style="overflow-x:auto"><table><thead><tr>'
-    + '<th>编号</th><th>知识点</th><th>级别</th><th>首学</th><th>复用在</th><th>状态</th>'
-    + '</tr></thead><tbody>';
-  rows.forEach(r=>{
-    html += '<tr data-act="knowDetail" data-kid="' + r.kid + '" style="cursor:pointer">'
-      + '<td class="mono" style="white-space:nowrap;color:#7ce9ff">' + r.kid + '</td>'
-      + '<td style="font-size:12.3px">' + esc(r.text) + '</td>'
-      + '<td style="white-space:nowrap">' + (r.level==='must' ? '<span class="kb must">必会</span>' : '<span class="kb know">了解</span>') + '</td>'
-      + '<td class="num">' + (r.learn ? 'D' + r.learn.n : '—') + '</td>'
-      + '<td class="num" style="color:var(--dim)">' + (r.use.length ? r.use.map(d=>'D'+d.n).join('、') : '—') + '</td>'
-      + '<td style="white-space:nowrap">' + (r.known ? '<span style="color:var(--green)">已掌握</span>' : '<span style="color:var(--dim2)">—</span>') + '</td>'
-      + '</tr>';
-  });
-  html += '</tbody></table></div></div>';
-  return html;
+  return Math.max(1, Math.min(16, Math.floor(days/7)+1));
 }
 
 let studyBack = null;   // 从任务面板点进知识点时，记住来路，方便返回
@@ -3447,7 +971,7 @@ function openKnowledge(kid){
   const det = KNOW_DETAIL[kid];
 
   $('#shKicker').textContent = kid + ' · ' + (st ? st.code + ' ' + st.name : '');
-  $('#shTitle').textContent = k.text;
+  $('#shTitle').textContent = shortNames[kid] || k.text;
   $('#shSub').textContent = (k.level==='must' ? '必会' : '了解即可')
     + ' · 首学 ' + (k.learnDay ? 'D' + k.learnDay.n : '—')
     + (det ? ' · 下面有零基础讲解' : '');
@@ -3460,7 +984,7 @@ function openKnowledge(kid){
       + '<div class="kitem"><i>!</i><span>' + rich(det.why) + '</span></div>'
       + '<div class="klabel" style="margin-top:18px">拆开讲</div>'
       + det.items.map((it,i)=>'<div class="kitem"><i>' + (i+1) + '</i><span><b>' + esc(it.h) + '</b><br>' + rich(it.p) + '</span></div>').join('')
-      + '<div class="klabel" style="margin-top:18px">常用命令（可直接抄）</div>'
+      + '<div class="klabel" style="margin-top:18px">示例与命令 · 根据环境选择</div>'
       + '<pre class="cmd">' + esc(det.cmds.join('\n')) + '</pre>'
       + '<div class="klabel" style="margin-top:18px">学成什么样算会了</div>'
       + det.done.map(x=>'<div class="kitem"><i>✓</i><span>' + rich(x) + '</span></div>').join('');
@@ -3473,16 +997,22 @@ function openKnowledge(kid){
         + '<div class="kuse">' + ts.map(t=>esc(t.title)).join(' ／ ') + '</div></span></div>');
     });
     $('#shBody').innerHTML = '<div class="klabel">这几天会碰到它</div>'
-      + (rows.length ? rows.join('') : '<div class="kitem"><i>—</i><span>28 天里还没排到（M2 之后才学）</span></div>');
+      + (rows.length ? rows.join('') : '<div class="kitem"><i>—</i><span>扩展阅读</span></div>');
   }
 
+  const related=DAYS.filter(d=>dayKids(d).includes(kid));
+  const use=related.find(d=>d.id===reading().id)||related[0];
+  if(use){
+    const practical=lesson(use);
+    $('#shBody').insertAdjacentHTML('beforeend','<div class="example"><b>联系练习 · D'+use.n+' '+esc(use.theme)+'</b><p>'+esc(practical.intro)+'</p><p>'+esc(practical.steps[1][4])+'</p></div>');
+  }
   $('#shFoot').innerHTML =
       (studyBack ? '<button class="btn ghost" data-act="backTask">← 返回任务</button>' : '')
     + (k.learnDay ? '<button class="btn pro" data-act="gotoDay" data-id="' + k.learnDay.id + '">去 D' + k.learnDay.n + ' 做</button>' : '')
     + '<button class="btn ghost" data-act="toggleKnown" data-k="' + k.stage + ':' + idx + '">'
     + (known ? '取消「已掌握」' : '标记为「已掌握」') + '</button>'
     + '<button class="btn ghost" data-act="closeStudy">关闭</button>';
-  $('#study').classList.add('on');
+  revealStudy();
   document.body.style.overflow = 'hidden';
 }
 
@@ -3491,166 +1021,18 @@ function openSample(dayId){
   const d = DAYS.find(x=>x.id===dayId);
   if(!d) return;
   if(!s || !s.length){ toast('这一天暂时没有配样例（D1–D3 已有）', ''); return; }
-  $('#shKicker').textContent = 'D' + d.n + ' · 产出物样例';
+  $('#shKicker').textContent = 'D' + d.n + ' · 参考示例';
   $('#shTitle').textContent = d.theme;
   $('#shSub').textContent = '照着这个结构填，不用从零想 —— 内容要写你自己的实测数字';
   $('#shBody').innerHTML = s.map((f,i)=>
-      '<div class="klabel">' + (i+1) + '. <span class="mono" style="color:#7ce9ff">' + esc(f.path) + '</span></div>'
+      '<div class="klabel">' + (i+1) + '. <span class="mono" style="color:var(--green)">' + esc(f.path) + '</span></div>'
     + '<p class="sub" style="margin:-4px 0 8px">' + esc(f.desc) + '</p>'
     + '<pre class="cmd">' + esc(f.code) + '</pre>'
   ).join('');
   $('#shFoot').innerHTML = (studyBack ? '<button class="btn ghost" data-act="backTask">← 返回任务</button>' : '')
     + '<button class="btn ghost" data-act="closeStudy">关闭</button>';
-  $('#study').classList.add('on');
+  revealStudy();
   document.body.style.overflow = 'hidden';
-}
-
-function renderRoadmap(){
-  const cur = currentStageIdx();
-  // 记住哪些阶段是展开的，避免 6 秒刷新时把手动展开的收起来
-  const wasOpen = {};
-  document.querySelectorAll('#roadBody details.stagecard').forEach(el=>{ if(el.open) wasOpen[el.dataset.m] = true; });
-  const hasOpen = Object.keys(wasOpen).length > 0;
-
-  const strip = ROADMAP.map((s,i)=>{
-    const p = stageProgress(s);
-    const done = p.has && p.done >= p.total;
-    const cls = done ? 'done' : (i === cur ? 'now' : '');
-    return '<div class="rstep ' + cls + '"><div class="rc">' + s.code + '</div>'
-      + '<div class="rn">' + esc(s.name) + '</div></div>';
-  }).join('');
-
-  let html = '<div class="roadhero">'
-    + '<div class="tkick">长期路线 · 20 周 · 你现在第 ' + weekOfPlan() + ' 周</div>'
-    + '<h2>从「会敲命令」到「能做出有依据的工程判断」</h2>'
-    + '<p class="tgoal" style="margin-bottom:0">八个阶段，每段都有毕业标准（Gate）。'
-    + '<b style="color:#ffd88a">没过 Gate 不进入下一阶段</b> —— 不是为了纪律，是为了避免后面每一步都加倍还债。</p>'
-    + '<div class="roadstrip">' + strip + '</div></div>';
-
-  html += '<div class="toolrow" style="margin:0 0 12px">'
-    + '<button class="btn ' + (roadMode==='stages'?'lite':'ghost') + '" data-act="roadMode" data-mode="stages">按阶段看（8 个 Gate）</button>'
-    + '<button class="btn ' + (roadMode==='table'?'lite':'ghost') + '" data-act="roadMode" data-mode="table">知识点总表（' + Object.keys(kmap()).length + ' 条）</button>'
-    + '</div>';
-
-  if(roadMode === 'table'){
-    $('#roadBody').innerHTML = html + kTable();
-    return;
-  }
-
-  ROADMAP.forEach((s,i)=>{
-    const p = stageProgress(s);
-    const isCur = i === cur;
-    const done = p.has && p.done >= p.total;
-    const status = done ? ('已完成 ' + p.done + '/' + p.total + ' 天')
-      : (isCur ? (p.has ? '进行中 ' + p.done + '/' + p.total + ' 天' : '下一站')
-               : '未开始');
-    const must = s.know.filter(k=>k[0]==='must').length;
-    const knownN = s.know.filter((_,ki)=>state.known[s.code + ':' + ki]).length;
-
-    html += '<details class="stagecard ' + (done?'done':(isCur?'now':'')) + '" data-m="' + s.code + '">'
-      + '<summary>'
-      +   '<div class="mcode">' + s.code + '</div>'
-      +   '<div class="mname"><div class="mt">' + esc(s.name)
-      +     (isCur && !done ? ' <span class="tag w" style="font-size:10px;padding:2px 6px">进行中</span>' : '')
-      +     (done ? ' <span class="tag" style="font-size:10px;padding:2px 6px;color:#9df0c8;border-color:rgba(61,220,151,.35);background:rgba(61,220,151,.1)">已完成</span>' : '')
-      +   '</div><div class="ms">' + s.weeks + ' · ' + s.span + ' · ' + s.hours + ' · ' + status + ' · 知识点 ' + knownN + '/' + s.know.length + ' 已掌握</div></div>'
-      +   '<div style="text-align:right;font-size:11px;color:var(--dim2)">' + s.gate.split('·')[0].trim() + '</div>'
-      + '</summary>'
-      + '<div class="stagebody">'
-      +   '<div class="daygoal">' + esc(s.goal) + '</div>'
-      +   (p.has ? '<div class="bar" style="height:7px;margin-bottom:12px"><i style="width:' + p.pct + '%"></i></div>' : '')
-      +   '<div class="klabel">这阶段要学的知识点 <span style="font-weight:600;color:var(--dim2)">（不确定就先做考核，错的就是该学的；会的随时勾掉）</span></div>'
-      +   '<div class="klist">' + s.know.map((k,ki)=>{
-            const key = s.code + ':' + ki;
-            const kid = s.code + '-' + (ki+1);
-            const got = !!state.known[key];
-            const km = kmap()[kid] || {};
-            const useTxt = km.learnDay
-              ? ('首学 D' + km.learnDay.n + (km.useDays.length ? ' · 复用在 ' + km.useDays.map(d=>'D'+d.n).join('、') : ' · 之后靠考核固化'))
-              : '28 天里还没排到（M2 之后）';
-            return '<div class="krow ' + (got?'known':'') + '">'
-              + '<input type="checkbox" data-act="know" data-k="' + key + '"' + (got?' checked':'') + '>'
-              + '<span class="kb ' + k[0] + '">' + (k[0]==='must'?'必会':'了解') + '</span>'
-              + '<span style="flex:1">' + esc(k[1]) + '<div class="kuse">' + kid + ' · ' + useTxt + '</div></span></div>';
-          }).join('') + '</div>'
-      +   '<div class="gate"><div class="gt">🎯 ' + esc(s.gate) + ' —— 全过才进下一阶段</div>'
-      +     '<ul>' + s.gateItems.map(x=>'<li>' + esc(x) + '</li>').join('') + '</ul></div>'
-      +   '<div class="debt">⚠️ ' + esc(s.debt) + '</div>'
-      + '</div></details>';
-  });
-
-  $('#roadBody').innerHTML = html;
-  document.querySelectorAll('#roadBody details.stagecard').forEach(el=>{
-    if(hasOpen){ if(wasOpen[el.dataset.m]) el.open = true; }
-    else if(el.dataset.m === ROADMAP[cur].code) el.open = true;
-  });
-}
-
-function renderMap(){
-  const cur = currentDay();
-  // 记住哪些关卡是手动展开的：重渲染（6 秒轮询、结算后）不能把它们收回去
-  const wasOpen = {};
-  document.querySelectorAll('#mapBody details.stage').forEach(el=>{ if(el.open) wasOpen[el.dataset.day] = true; });
-  const hasOpen = Object.keys(wasOpen).length > 0;
-  const firstPaint = !mapInited;
-  mapInited = true;
-  let html = '';
-  [1,2,3,4].forEach(w=>{
-    const wp = weekProgress(w);
-    const wm = WEEK_META[w];
-    html += '<div class="weekhead">'
-      + '<span class="wtag">'+wm.tag+'</span>'
-      + '<span class="wtitle">'+esc(wm.title)+'</span>'
-      + '<span class="wline"></span>'
-      + '<span class="wpct">'+wm.range+' · '+wp.pct+'%</span></div>';
-
-    weekDays(w).forEach(d=>{
-      const lv = dayLevel(d.id);
-      const cleared = lv !== 'none';
-      const isCur = cur && cur.id === d.id;
-      const circ = 2*Math.PI*15;
-      const pctS = lv === 'pro' ? 100 : (lv === 'lite' ? 65 : 0);
-      const dash = circ*(1 - pctS/100);
-      html += '<details class="stage'+(cleared?' cleared':'')+'" data-day="' + d.id + '">'
-        + '<summary>'
-        +   '<div class="numsq">'+(cleared?'✓':'D'+d.n)+'</div>'
-        +   '<div class="sname"><div class="st">'+esc(d.theme)
-        +     (d.machine==='home'?' <span class="tag h" style="font-size:10px;padding:2px 6px">🏠</span>':'')
-        +     (isCur?' <span class="tag w" style="font-size:10px;padding:2px 6px">当前</span>':'')
-        +     (lv==='pro'?' <span class="tag" style="font-size:10px;padding:2px 6px;color:#ffd88a;border-color:rgba(255,200,87,.4);background:rgba(255,200,87,.1)">进阶</span>':'')
-        +     (lv==='lite'?' <span class="tag" style="font-size:10px;padding:2px 6px;color:#9df0c8;border-color:rgba(61,220,151,.35);background:rgba(61,220,151,.1)">保底</span>':'')
-        +   '</div><div class="sb">' + dayDisplayDate(d).text + ' · ' + d.wd + ' · ' + d.hours + 'h · ' + esc(d.deliver.split('·')[0].trim()) + '</div></div>'
-        +   '<div class="ring"><svg width="42" height="42">'
-        +     '<circle cx="21" cy="21" r="15" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="3"/>'
-        +     '<circle cx="21" cy="21" r="15" fill="none" stroke="'+(lv==='pro'?'#ffc857':(lv==='lite'?'#3ddc97':'#38e8ff'))+'" stroke-width="3" stroke-dasharray="'+circ+'" stroke-dashoffset="'+dash+'" stroke-linecap="round"/>'
-        +   '</svg><div class="rt">'+(lv==='pro'?'🏆':(lv==='lite'?'✓':''))+'</div></div>'
-        + '</summary>'
-        + '<div class="stagebody">'
-        +   '<div class="daygoal">'+esc(d.goal)+'</div>'
-        +   '<div class="deliver"><b>产出物</b>'+esc(d.deliver)+'</div>'
-        +   '<div style="height:11px"></div>'
-        +   d.tasks.map((t,i)=>taskRow(d.id, t, i)).join('')
-        +   studyRow(d)
-        + '</div></details>';
-    });
-
-    const b = BOSSES.find(x=>x.week===w);
-    if(b){
-      const unlocked = weekDays(w).every(d=>dayDone(d.id));
-      const done = !!state.bosses[b.id];
-      html += '<div class="boss'+(done?' done':'')+'">'
-        + '<div class="bt">'+(done?'🏆 已击破':'🐉 ')+esc(b.title)+' · +80 XP / +40 🪙</div>'
-        + '<ul>'+b.items.map(i=>'<li>'+esc(i)+'</li>').join('')+'</ul>'
-        + '<button class="btn '+(done?'ghost':(unlocked?'gold':'ghost'))+'" data-act="boss" data-id="'+b.id+'" '
-        + (done||!unlocked?'disabled':'')+'>'
-        + (done?'已完成':(unlocked?'逐条确认全绿，击破':'先做完本周所有学习日'))+'</button></div>';
-    }
-  });
-  $('#mapBody').innerHTML = html;
-  document.querySelectorAll('#mapBody details.stage').forEach(el=>{
-    if(hasOpen){ if(wasOpen[el.dataset.day]) el.open = true; }
-    else if(firstPaint && cur && el.dataset.day === cur.id) el.open = true;
-  });
 }
 
 function renderAch(){
@@ -3667,7 +1049,7 @@ function renderShop(){
   const all = REWARDS.concat(state.customRewards);
   $('#shopGrid').innerHTML = all.map(r=>{
     const ok = state.coins >= r.cost;
-    return '<div class="item'+(ok?' afford':'')+'"><div class="ii">'+(r.icon||'🎁')+'</div>'
+    return '<div class="item'+(ok?' afford':'')+'"><div class="ii">'+esc(r.icon||'🎁')+'</div>'
       + '<div class="in">'+esc(r.name)+'</div><div class="ic">'+esc(r.desc||'')+'</div>'
       + '<div class="ip"><span class="cost">'+r.cost+' 🪙</span>'
       + '<button class="btn '+(ok?'gold':'ghost')+'" data-act="redeem" data-id="'+r.id+'" '+(ok?'':'disabled')+'>兑换</button></div></div>';
@@ -3684,7 +1066,7 @@ function renderShop(){
 }
 
 function renderReview(){
-  // 周复盘（按计划的周次存：W1–W4，不跟着自然周漂）
+  // 周复盘（按计划的周次存：W1–W16，不跟着自然周漂）
   const pw = planWeek();
   const wk = 'W' + pw;
   const rv = state.reviews[wk] || {};
@@ -3694,7 +1076,7 @@ function renderReview(){
   const map = {rv1:rv.a, rv2:rv.b, rv3:rv.c, rv4:rv.d, rv5:rv.e};
   Object.keys(map).forEach(id=>{
     const el = $('#'+id);
-    if(document.activeElement !== el) el.value = map[id] || '';
+    if(document.activeElement !== el && !el.dataset.draft) el.value = map[id] || '';
   });
 
   // 卡点
@@ -3710,7 +1092,7 @@ function renderReview(){
     return '<tr><td>'+fmtMD(p.date)+'</td><td>'+esc(p.type)+'</td>'
       + '<td class="num neg" style="text-align:right">'+p.coins+'</td>'
       + '<td><select data-act="reason" data-idx="'+i+'" style="padding:4px 8px;font-size:11.5px">'+opts+'</select></td></tr>';
-  }).join('') || '<tr><td colspan="4" style="color:var(--dim2)">一次滑档都没有，保持住。</td></tr>';
+  }).join('') || '<tr><td colspan="4" style="color:var(--dim2)">暂无记录。</td></tr>';
 
   // 7 天柱：每天结算的关卡数
   const m = {};
@@ -3749,67 +1131,28 @@ function weekKeyOf(){
   return dayKey(d);
 }
 function planWeek(){
-  const c = currentDay();
-  return c ? c.week : 4;
+  return weekOfPlan();
 }
 
-function render(){ renderHeader(); renderToday(); renderRoadmap(); renderMap(); renderAch(); renderShop(); renderReview(); save(); }
+function render(){
+  const prior=state.previousPlan;
+  $('#historySummary').textContent = prior ? '旧计划完成 '+Object.keys(prior.days||{}).length+' 天 · '+(prior.xp||0)+' XP · '+(prior.coins||0)+' 金币。导出进度时包含完整旧记录。' : '暂无历史记录。';
+  renderHeader(); renderToday(); renderJournal(); renderRoadmap(); renderMap(); renderAch(); renderShop(); renderReview(); save(); }
 
 function switchTab(name){
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.tab === name));
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on', v.id === 'view-'+name));
   if(name === 'repo') renderRepo();
-  window.scrollTo({top:0, behavior:'smooth'});
+  if(name === 'map') renderMap();
+  if(name === 'road') renderRoadmap();
+  if(name === 'review') renderJournal();
+  document.title = (document.querySelector('.tab.active')?.textContent || '学习工具')+' · Infra Notes';
+  window.scrollTo(0,0);
 }
 
 /* =======================================================================
    知识点 + 考核
    ======================================================================= */
-function openTask(dayId, i){
-  const d = DAYS.find(x=>x.id===dayId);
-  if(!d) return;
-  const t = d.tasks[i];
-  if(!t) return;
-  const s = STUDY[dayId];
-  const sig = daySignal(d);
-  const km = kmap();
-  const kids = TASK_K[t.id] || [];
-  studyBack = {dayId, i};
-  const kidHtml = kids.length
-    ? kids.map(kid=>{
-        const k = km[kid];
-        if(!k) return '';
-        const learned = k.learnDay && k.learnDay.id !== dayId;
-        const where = learned ? '在 D' + k.learnDay.n + ' 已学' : '本关首次学习';
-        const next = k.useDays.length ? ' · 后面 ' + k.useDays.map(x=>'D'+x.n).join('、') + ' 还会用到' : ' · 后面靠考核固化';
-        const hasDet = !!KNOW_DETAIL[kid];
-        return '<div class="kitem" data-act="knowDetail" data-kid="' + kid + '" style="cursor:pointer">'
-          + '<i>' + kid + '</i><span><b>' + esc(k.text) + '</b>'
-          + '<div class="kuse">' + where + next + ' · 级别：' + (k.level==='must'?'必会':'了解即可')
-          + (hasDet ? '　<span style="color:#7ce9ff;font-weight:700">点开看讲解 ›</span>' : '') + '</div></span></div>';
-      }).join('')
-    : '<div class="kitem"><i>—</i><span>这件是流程性动作（复盘 / 验收 / 收尾），不直接对应某个知识点。</span></div>';
-
-  $('#shKicker').textContent = 'D' + d.n + ' · 第 ' + (i+1) + ' 件 / 共 ' + d.tasks.length + ' 件';
-  $('#shTitle').textContent = t.title;
-  $('#shSub').textContent = d.theme + ' · ' + d.date + ' ' + d.wd + ' · ' + d.hours + 'h';
-  $('#shBody').innerHTML =
-      '<div class="klabel">这件事是为了学会什么 <span style="font-weight:600;color:var(--dim2)">（点开先学，再回来动手）</span></div>'    + kidHtml
-    + '<div class="klabel" style="margin-top:20px">具体怎么做</div>'
-    + '<div class="kitem"><i>1</i><span><b>保底（先启动）</b>　' + esc(t.lite) + '</span></div>'
-    + '<div class="kitem"><i>2</i><span><b>进阶（算真会）</b>　' + esc(t.pro) + '</span></div>'
-    + '<div class="klabel" style="margin-top:20px">这一关怎么算过（系统判定）</div>'
-    + '<div class="kitem"><i>✅</i><span><b>保底</b>：考核答对 ' + quizNeed(dayId) + '/' + (s?s.quiz.length:3) + '，且仓库里有 commit</span></div>'
-    + '<div class="kitem"><i>🏆</i><span><b>进阶</b>：考核全对，且 commit 里含 notes/ 或 lab/ 的产出文件</span></div>'
-    + '<div class="kitem"><i>现在</i><span>' + (sig.level==='none' ? '还差：' + sig.missing.join(' + ') : '已判定为「' + (sig.level==='pro'?'进阶':'保底') + '」') + '</span></div>';
-  $('#shFoot').innerHTML =
-      (SAMPLE[dayId] ? '<button class="btn gold" data-act="sample" data-id="' + dayId + '">📄 看产出物样例</button>' : '')
-    + '<button class="btn pro" data-act="study" data-id="' + dayId + '">📖 去做这关的考核</button>'
-    + '<button class="btn ghost" data-act="closeStudy">关闭</button>';
-  $('#study').classList.add('on');
-  document.body.style.overflow = 'hidden';
-}
-
 function openStudy(id){
   const d = DAYS.find(x=>x.id===id);
   const s = STUDY[id];
@@ -3834,7 +1177,7 @@ function openStudy(id){
       )).join('');
   $('#shFoot').innerHTML = '<button class="btn pro" data-act="submitQuiz" data-id="' + id + '">提交答卷</button>'
     + '<span class="passnote" id="qzResult" style="color:var(--dim2);font-weight:600">答完点提交，错题会显示解析</span>';
-  $('#study').classList.add('on');
+  revealStudy();
   document.body.style.overflow = 'hidden';
 }
 
@@ -3873,7 +1216,6 @@ function submitQuiz(id){
   if(passed && !wasPassed){
     addXP(10);
     toast('📖 考核通过 ' + score + '/' + s.quiz.length + ' · <b style="color:#ffc857">+10 XP</b>', 'good');
-    checkDayClear(id);
   }
   refreshAch();
 
@@ -3883,14 +1225,16 @@ function submitQuiz(id){
     + '<button class="btn ghost" data-act="closeStudy">关闭</button>'
     + '<span class="passnote" style="color:' + (passed ? 'var(--green)' : 'var(--red)') + '">'
       + (passed
-          ? '✅ ' + score + '/' + s.quiz.length + ' 通过，这一关的打卡生效'
+          ? '✅ ' + score + '/' + s.quiz.length + ' 通过，已记录成绩'
           : '❌ ' + score + '/' + s.quiz.length + '，还差 ' + (need - score) + ' 题，看完解析再来')
     + '</span>';
-  save(); render();
+  settleAll(); save(); render();
 }
 
 function closeStudy(){
-  $('#study').classList.remove('on');
+  $('main').inert=false;
+  $('header').inert=false;
+  $('#study').classList.remove('on'); modalOrigin?.focus({preventScroll:true});
   document.body.style.overflow = '';
   studyBack = null;
   render();
@@ -3903,9 +1247,18 @@ document.addEventListener('click', e=>{
   const el = e.target.closest('[data-act]');
   if(!el) return;
   const act = el.dataset.act;
+  $('#extras').open=false;
+  if(readerAction(act,el)) return;
 
   if(act === 'tab'){ switchTab(el.dataset.tab); return; }
 
+  if(act === 'finishP0'){
+    selectedDay=el.dataset.id;
+    const day=DAYS.find(d=>d.id===el.dataset.id);
+    if(!day || dayDone(day.id) || !confirm('已完成第 '+day.n+' 天的练习并记录结果吗？')) return;
+    state.tasks[day.tasks[0].id]={tier:'lite',at:Date.now()};
+    settleAll(); save(); render(); return;
+  }
   if(act === 'study'){ openStudy(el.dataset.id); return; }
   if(act === 'know'){
     const k = el.dataset.k;
@@ -3913,35 +1266,22 @@ document.addEventListener('click', e=>{
     save(); renderRoadmap();
     return;
   }
-  if(act === 'roadMode'){ roadMode = el.dataset.mode; renderRoadmap(); window.scrollTo({top:0,behavior:'smooth'}); return; }
-  if(act === 'kmap'){ roadMode = 'table'; switchTab('road'); renderRoadmap(); return; }
+
   if(act === 'knowDetail'){ openKnowledge(el.dataset.kid); return; }
   if(act === 'sample'){ openSample(el.dataset.id); return; }
-  if(act === 'backTask'){
-    if(studyBack){ const b = studyBack; openTask(b.dayId, b.i); }
-    return;
-  }
   if(act === 'toggleKnown'){
     const k = el.dataset.k;
     if(state.known[k]) delete state.known[k]; else state.known[k] = true;
     save(); closeStudy(); render();
     return;
   }
-  if(act === 'gotoDay'){
-    const id = el.dataset.id;
-    closeStudy();
-    switchTab('map');
-    const el2 = document.querySelector('details.stage[data-day="' + id + '"]');
-    if(el2){ el2.open = true; el2.scrollIntoView({behavior:'smooth', block:'center'}); }
-    return;
-  }
-  if(act === 'openTask'){ openTask(el.dataset.day, Number(el.dataset.i)); return; }
+  if(act === 'gotoDay'){ closeStudy(); goDay(el.dataset.id); return; }
   if(act === 'skipToday'){
     const t = dayKey();
     const cur0 = currentDay();
     if(state.successDays.includes(t)){ toast('今天已经有产出了，不用顺延', ''); return; }
     if(state.skips.includes(t)){ toast('今天已经顺延过了', ''); return; }
-    if(!confirm('确定今天不学？\n\n· 不扣金币、不断连胜\n· 明天打开还是 D' + (cur0 ? cur0.n : '1') + '\n· 28 天的收尾日自动往后挪一天')) return;
+    if(!confirm('确定今天不学？\n\n· 不扣金币、不断连胜\n· 明天打开还是 D' + (cur0 ? cur0.n : '1') + '\n· 周次和求职日期保持不变')) return;
     state.skips.push(t);
     if(!state.protectedDays.includes(t)) state.protectedDays.push(t);
     save(); render();
@@ -3955,7 +1295,7 @@ document.addEventListener('click', e=>{
   if(act === 'gitRetry'){ GIT.status='idle'; renderRepo(); fetchGit().then(()=>checkRemote()); return; }
   if(act === 'pullState'){ doPull(); return; }
   if(act === 'pushState'){ pushState(false); return; }
-  if(act === 'checkState'){ checkRemote().then(r=>toast(r==='pending' ? '远端更新，已提示拉取' : '已检查远端', '')); return; }
+  if(act === 'checkState'){ checkRemote().then(r=>toast(r==='pending' ? '远端更新，已提示拉取' : '已检查本地进度', '')); return; }
   if(act === 'ignorePull'){ SYNC.pending = false; render(); return; }
   if(act === 'gitPort'){
     const p = prompt('本地桥的端口（默认 8787，要和 python tools/git_bridge.py 打印的一致）', String(GIT.port));
@@ -3987,12 +1327,12 @@ document.addEventListener('click', e=>{
 
   if(act === 'rescue'){
     const d = currentDay();
-    if(!d){ toast('全部做完了，去写 W5 计划', 'gold'); return; }
+    if(!d){ toast('任务已完成，可做最终复盘', 'gold'); return; }
     state.rescueUsed = (state.rescueUsed||0) + 1;
     const t = d.tasks[0];
     const msg = d.rescue ? d.rescue
       : '只做这一个：<b>' + esc(t.title) + '</b><br><span style="font-weight:400;color:#a9b8d8">保底版：'
-        + esc(t.lite) + '</span><br><span style="font-weight:400;color:#8b9bc4">然后做完收工三件事就收工。</span>';
+        + esc(t.lite) + '</span><br><span style="font-weight:400;color:#8b9bc4">记下下一步即可收工。</span>';
     switchTab('today');
     toast('🚑 抢救版：' + msg, 'gold');
     save();
@@ -4031,6 +1371,7 @@ document.addEventListener('click', e=>{
   }
 
   if(act === 'saveReview'){
+    document.querySelectorAll('#view-review textarea').forEach(el=>delete el.dataset.draft);
     const wk = 'W' + planWeek();
     state.reviews[wk] = {
       a:$('#rv1').value.trim(), b:$('#rv2').value.trim(), c:$('#rv3').value.trim(),
@@ -4050,7 +1391,7 @@ document.addEventListener('click', e=>{
     const md = [
       '# W' + wkNum + ' 周复盘（' + WEEK_META[pw].range + '）','',
       '## 1. 计划 vs 实际','', rv.a || '（未填）','',
-      '## 2. 三个产出物','','> 必须是可提交的东西：文件、脚本、图表、文档。','', rv.b || '（未填）','',
+      '## 2. 核心成果与证据','','> 记录一个核心成果及其证据。','', rv.b || '（未填）','',
       '## 3. 卡住的点（技术 + 心理）','', rv.c || '（未填）','',
       '## 4. 新增的「能讲清楚」清单','', rv.d || '（未填）','',
       '## 5. 下周唯一必须完成的事','', rv.e || '（未填）','',
@@ -4109,7 +1450,7 @@ $('#importFile').addEventListener('change', e=>{
       if(!data || typeof data !== 'object') throw new Error('格式不对');
       if(!confirm('导入会覆盖当前进度，确定？')) return;
       state = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT)), data);
-      save(); location.reload();
+      normalizeState(); save(); location.reload();
     }catch(err){ alert('导入失败：' + err.message); }
   };
   r.readAsText(f);
@@ -4124,21 +1465,10 @@ $('#importFile').addEventListener('change', e=>{
   reconcile();
   refreshAch();
   render();
-  if(Object.keys(state.days||{}).length === 0 && Object.keys(state.quizzes||{}).length === 0){
-    setTimeout(()=>{
-      const lag = lagDays();
-      if(lag > 0){
-        toast('👋 你在 D1，计划里已经到了 D' + expectedDayIdx() + '。别补课，先做 D1 的第一件保底。', 'gold');
-      }else{
-        toast('👋 先做 D1 的第一件保底，做完就算今天没白过。', 'good');
-      }
-    }, 600);
-  }
   setInterval(()=>{ if(state.lastSeen !== dayKey()){ reconcile(); render(); } }, 60000);
 
   // 仓库面板：先连一次，之后每 6 秒静默刷新
-  fetchGit().then(()=>checkRemote());
-  fetchVerify();
+  fetchGit().then(()=>checkRemote()).then(()=>fetchVerify());
   setInterval(()=>{
     if(document.visibilityState === 'visible' && GIT.status === 'ok'){ fetchGit(); fetchVerify(true); }
   }, 6000);

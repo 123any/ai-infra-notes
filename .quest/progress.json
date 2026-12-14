@@ -1,0 +1,100 @@
+{
+ "xp": 128,
+ "coins": 65,
+ "totalCoins": 65,
+ "streak": 1,
+ "bestStreak": 1,
+ "successDays": [
+  "2026-12-10"
+ ],
+ "protectedDays": [],
+ "lastSeen": "2026-12-14",
+ "freezes": 0,
+ "freezeMilestone": 0,
+ "freezeUsed": 0,
+ "tasks": {},
+ "stages": {},
+ "bosses": {},
+ "achievements": {
+  "quiz1": 1796892866904,
+  "first": 1796895929126,
+  "day1": 1796895929126
+ },
+ "quizzes": {},
+ "days": {},
+ "known": {},
+ "bonusDays": {},
+ "wrap": {},
+ "wrapBonus": {},
+ "redeemed": [],
+ "customRewards": [],
+ "penalties": [],
+ "blocked": [],
+ "reviews": {},
+ "skips": [],
+ "rescueUsed": 0,
+ "focusTimer": {
+  "min": 0,
+  "end": 0
+ },
+ "updatedAt": 1797229024965,
+ "lessonSteps": {
+  "D22": 2
+ },
+ "lessonNotes": {},
+ "previousPlan": {
+  "xp": 128,
+  "coins": 65,
+  "totalCoins": 65,
+  "streak": 1,
+  "bestStreak": 1,
+  "successDays": [
+   "2026-12-10"
+  ],
+  "protectedDays": [],
+  "lastSeen": "2026-12-11",
+  "freezes": 0,
+  "freezeMilestone": 0,
+  "freezeUsed": 0,
+  "tasks": {},
+  "stages": {},
+  "bosses": {},
+  "achievements": {
+   "quiz1": 1796892866904,
+   "first": 1796895929126,
+   "day1": 1796895929126
+  },
+  "quizzes": {
+   "D1": {
+    "score": 3,
+    "total": 3,
+    "at": 1796892866903
+   }
+  },
+  "days": {
+   "D1": {
+    "level": "pro",
+    "at": 1796895929126
+   }
+  },
+  "known": {},
+  "bonusDays": {},
+  "wrap": {},
+  "wrapBonus": {},
+  "redeemed": [],
+  "customRewards": [],
+  "penalties": [],
+  "blocked": [],
+  "reviews": {},
+  "skips": [],
+  "rescueUsed": 0,
+  "focusTimer": {
+   "min": 0,
+   "end": 0
+  },
+  "updatedAt": 1796956221242,
+  "lessonSteps": {},
+  "lessonNotes": {}
+ },
+ "planId": "2026-12-14"
+}
