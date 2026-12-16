@@ -124,13 +124,13 @@ function openArticle(id,fromLesson){
   const book=ARTICLES[id],mark=masteryKey(id);
   const days=TOPIC_DAYS[id];
   const ref=REFERENCE_LINKS[id];
-  $('#shKicker').textContent=fromLesson?reading().id+' · 随课知识':(INTRO_IDS.includes(id)?'知识手册 · 入门专题':'知识手册 · 进阶专题');
+  $('#shKicker').textContent=fromLesson?($('#view-special').classList.contains('on')?'岗位进阶 · 先修知识':reading().id+' · 随课知识'):(INTRO_IDS.includes(id)?'知识手册 · 入门专题':'知识手册 · 进阶专题');
   $('#shTitle').textContent=book.title;
   $('#shSub').textContent=book.intro;
   $('#shBody').innerHTML=articleBody(book)+
     (ref?'<a class="external" href="'+ref[1]+'" target="_blank" rel="noopener noreferrer">'+esc(ref[0])+' ↗</a>':'')+
     (days.length?'<div class="relatedDays"><h3>对应课程</h3>'+days.map(d=>btn('gotoDay',d.id+' · '+esc(d.theme),d.id,'sectionLink')).join('')+'</div>':'');
-  $('#shFoot').innerHTML=btn('closeStudy',fromLesson?'返回本课':'返回手册','','btn pro')+
+  $('#shFoot').innerHTML=btn('closeStudy',fromLesson?($('#view-special').classList.contains('on')?'返回进阶':'返回本课'):'返回手册','','btn pro')+
     btn('toggleKnown',state.known[mark]?'取消「已掌握」':'标记为「已掌握」','','btn ghost','data-k="'+mark+'"')+
     btn('bookTop','回目录','','quiet');
   revealStudy();
@@ -323,6 +323,7 @@ function recordPanel(d,goal){
   const s=daySignal(d), k=d.id, note=state.lessonNotes[k]||'';
   return `<div class="expect"><h3>${icon('target')} 完成标准</h3><p>${esc(goal)}</p></div>
     ${GUIDES[k]?'<p class="detail">先用自己的话记下观察，再做小测。每道题都可以展开对应的命令和解释，已选的答案会保留。</p>':''}
+    ${CORE_BRIDGES[k]?'<details class="readingNotes"><summary>岗位进阶 · 本次练习顺手保留的证据</summary><p>'+esc(CORE_BRIDGES[k])+'</p>'+specialLink()+'</details>':''}
     ${independentPractice(d)}
     <p class="output">记录位置　<code>${esc(d.deliver)}</code></p>
     <label for="entry">随课笔记 <small id="saved">${note?'已保存':'选填'}</small></label>
@@ -333,7 +334,8 @@ function recordPanel(d,goal){
 }
 function readerAction(act,el){
   const id=el.dataset.id;
-  if(act==='shelf') showShelf(id);
+  if(act==='specialOpen')openSpecial(id||'');
+  else if(act==='shelf') showShelf(id);
   else if(act==='modePreset') updateMode(el.closest('.permissions'),id);
   else if(act==='chapterJump'){
     const head=$('#shBody').querySelectorAll('.bookBody h3')[Number(id)];
@@ -347,7 +349,7 @@ function readerAction(act,el){
     const panel=el.closest('.sortLab');
     panel.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===el)));
     panel.querySelector('.sortResult').innerHTML=sortResult(id);
-  }else if(act==='home') goDay(null);
+  }else if(act==='home') {if(dayKey()>=SPECIAL_START)openSpecial('');else goDay(null)}
   else if(act==='readDay') goDay(id);
   else if(act==='step'){
     const d=reading();selectedDay=d.id;
@@ -384,7 +386,7 @@ function renderMap(){
   const opened=new Set(Array.from($('#mapBody').querySelectorAll('details[open]'),x=>x.id));
   $('#progressLine').textContent='16 周　·　已完成 '+clearedDays()+' / 112 天　·　'+bossCount()+' 次周验收';
   $('#totalbar').style.width=clearedDays()/112*100+'%';
-  $('#mapBody').innerHTML=BOSSES.map(b=>{
+  $('#mapBody').innerHTML='<div class="specialLaunch">主线之后 · 2027 年 4 月 19 日至 7 月 11 日 '+specialLink()+'</div>'+(BOSSES.map(b=>{
     const w=b.week,meta=WEEK_META[w], list=weekDays(w).filter(d=>{
       if(!q) return true;
       if(/^d?\d+$/i.test(q)) return d.n===Number(q.replace('d',''));
@@ -398,7 +400,7 @@ function renderMap(){
       ${list.map(d=>btn('readDay',`<span>${dayDone(d.id)?'✓':'D'+d.n}</span><b>${esc(d.theme)}</b><small>${d.machine==='home'?'Y9000P':'无卡可学'}　 ${fmtMD(d.date)}</small>${icon('right')}`,d.id,'line '+(cur?.id===d.id?'here':''))).join('')}
       <div class="between gate"><span>本周验收　${esc(meta.goal)}</span>${btn('boss',state.bosses[b.id]?'已验收':'确认验收',b.id,'btn',!achieved||state.bosses[b.id]?'disabled':'')}</div>
     </details>`;
-  }).join('')||'<p>未找到匹配的课程，试试天数或更短的词。</p>';
+  }).join('')||'<p>未找到匹配的课程，试试天数或更短的词。</p>');
 }
 let shelf='all';
 function showShelf(key){
@@ -411,7 +413,7 @@ function topicButton(id){
   return btn('knowDetail','<b>'+esc(book.title)+'</b>'+ (state.known[key]?'<small>已掌握</small>':'')+icon('right'),'','topicLink','data-kid="'+id+'"');
 }
 function jobPathList(){
-  return '<p class="shelfNote">从目标岗位选一条练习路线。以下是作品自检建议，各岗位的实际要求以职位说明为准。</p>'+
+  return specialLink()+'<p class="shelfNote">从目标岗位选一条练习路线。以下是作品自检建议，各岗位的实际要求以职位说明为准。</p>'+
     JOB_PATHS.map(([name,title,action,proof,ids])=>`<section class="jobPath">
       <div class="eyebrow">${esc(name)}</div><h2>${esc(title)}</h2>
       <p>${esc(action)}</p><p class="proof"><b>验收材料</b>　${esc(proof)}</p>

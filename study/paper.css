@@ -369,3 +369,42 @@ td,th{padding:12px 7px;border-bottom:1px solid var(--line)}
  .topicLink{font-size:15px;padding-block:13px}
  .independent{padding:12px}
 }
+
+.specialTools,.specialPick,.specialDay{display:flex;align-items:center;gap:14px}
+.specialTools{flex-wrap:wrap;margin:12px 0;color:var(--green);font-size:15px}
+.specialLayout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:42px;align-items:start}
+.specialLayout aside>label,#specialWeek{display:none}
+.specialPick{width:100%;text-align:left;padding:11px 0;border-block-end:1px solid var(--line);font-size:14px;gap:10px}
+.specialPick span{font:15px var(--mono);color:var(--green);flex:none}
+.specialPick b{font-weight:400}
+.specialPick small{margin-left:auto;white-space:nowrap}
+.specialPick[aria-current]{color:var(--ink)}
+.specialPick[aria-current] b{font-weight:700}
+.specialPick[aria-current] span{color:var(--accent)}
+.specialHeading{margin-top:22px}
+.specialDay{padding:15px 0;align-items:start;cursor:pointer;border-block-end:1px solid var(--line);font-size:15px}
+.specialDay small{display:block;color:var(--green);margin-bottom:4px}
+.specialDay input{width:18px;height:18px;flex:none;accent-color:var(--green);margin:4px 0 0}
+.specialDay.isToday{background:var(--paper)}
+#specialSheet .readingLink{margin:6px 0;text-align:left}
+#specialSheet .stepCount{line-height:1.9}
+#specialSheet .stepFoot{margin-top:22px}
+#specialSheet select{margin-top:6px}
+.specialLaunch{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:14px 0}
+#view-special .intro p{font-size:16px}
+#view-special .eyebrow{margin-bottom:8px;padding:0}
+@media(max-width:950px){
+ nav{gap:15px}
+ .specialLayout{display:block}
+ .specialList{display:none}
+ .specialLayout aside>label,#specialWeek{display:block}
+ .specialLayout aside{position:static;margin:0 0 14px;padding:0}
+}
+@media(max-width:760px){
+ nav{gap:2px}
+ .tab{font-size:clamp(12px,3.45vw,14px)}
+ .specialDay{gap:10px}
+ .specialTools,.specialLaunch{gap:6px}
+ #view-special .intro p{font-size:15px}
+ #view-special .intro h1{font-size:26px}
+}

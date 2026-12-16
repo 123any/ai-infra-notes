@@ -19,6 +19,7 @@
       <button class="tab active" data-act="home" data-tab="today">今日学习</button>
       <button class="tab" data-act="tab" data-tab="map">课程目录</button>
       <button class="tab" data-act="tab" data-tab="road">知识手册</button>
+      <button class="tab" data-act="specialOpen" data-tab="special">岗位进阶</button>
       <button class="tab" data-act="tab" data-tab="review">学习记录</button>
     </nav>
     <details id="extras"><summary aria-label="更多工具">•••</summary>
@@ -35,6 +36,7 @@
 <main class="wrap">
   <div id="syncBanner"></div>
   <section class="view on" id="view-today"><div id="reader"></div></section>
+  <section class="view" id="view-special"></section>
   <section class="view" id="view-map">
     <div class="intro"><h1>课程目录</h1><p id="progressLine"></p></div>
     <div class="bar"><i id="totalbar"></i></div>
@@ -211,6 +213,7 @@
 <script src="study/handbook.js"></script>
 <script src="study/topics.js"></script>
 <script src="study/reader.js"></script>
+<script src="study/growth.js"></script>
 <script>
 const LEVELS = [
   {xp:0,    name:'环境观察员'},  {xp:90,   name:'命令行学徒'},
@@ -275,7 +278,7 @@ const DEFAULT = {
 let state;
 
 function normalizeState(){
-  for(const field of ['lessonSteps','lessonNotes']){
+  for(const field of ['lessonSteps','lessonNotes','special']){
     if(!state[field] || typeof state[field]!=='object') state[field]={};
   }
   // Keep the old record intact without applying old day numbers to new topics.
@@ -891,7 +894,7 @@ async function checkRemote(){
   SYNC.remoteAt = rAt;
   SYNC.remoteMachine = d.machine || '';
 
-  const localEmpty = !Object.keys(state.lessonSteps).length && !Object.keys(state.lessonNotes).length && (state.xp||0) === 0
+  const localEmpty = !Object.keys(state.special).length && !Object.keys(state.lessonSteps).length && !Object.keys(state.lessonNotes).length && (state.xp||0) === 0
     && !Object.keys(state.tasks).length
     && !Object.keys(state.quizzes).length;
 
@@ -1090,11 +1093,13 @@ function planWeek(){
 function render(){
   const prior=state.previousPlan;
   $('#historySummary').textContent = prior ? '旧计划完成 '+Object.keys(prior.days||{}).length+' 天 · '+(prior.xp||0)+' XP · '+(prior.coins||0)+' 金币。导出进度时包含完整旧记录。' : '暂无历史记录。';
+  if($('#view-special').classList.contains('on'))renderSpecial();
   renderHeader(); renderToday(); renderJournal(); renderRoadmap(); renderMap(); renderAch(); renderShop(); renderReview(); save(); }
 
 function switchTab(name){
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.tab === name));
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on', v.id === 'view-'+name));
+  if(name === 'special')renderSpecial();
   if(name === 'repo') renderRepo();
   if(name === 'map') renderMap();
   if(name === 'road') renderRoadmap();
@@ -1428,6 +1433,7 @@ $('#importFile').addEventListener('change', e=>{
   const openLinkedShelf=()=>{
     const key=location.hash.slice(1);
     if(['intro','advanced','jobs','all'].includes(key)) showShelf(key);
+    else if(key==='special'||(!key&&dayKey()>=SPECIAL_START))openSpecial('');
   };
   openLinkedShelf();
   window.addEventListener('hashchange',openLinkedShelf);
