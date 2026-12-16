@@ -55,7 +55,7 @@ function lesson(d){
       [d.theme,sample?d.tasks[0].lite:act,lang,code,expected,fix||'',null]
     ];
   }
-  steps.push(['记录结果与自检',d.tasks[0].lite,'','','','']);
+  steps.push(['记录结果与自检',d.n===2?'先不看答案，试着解释两件事。谁的权限变了？要让最小的文件排第一，该去掉哪个字母？':d.tasks[0].lite,'','','','']);
   return {intro,steps};
 }
 function richPlain(s){return s.replaceAll('**','')}
@@ -68,10 +68,163 @@ function goDay(id){
   switchTab('today');
 }
 function knowledgeLinks(d){
-  return dayKids(d).map(id=>{
-    const label=shortNames[id]||kmap()[id].text.split(/[：·（]/)[0].trim();
-    return btn('knowDetail',esc(label)+icon('right'),'','keyword','data-kid="'+id+'"');
+  return relatedTopics(d).map(id=>{
+    const label=ARTICLES[id]?.title||shortNames[id]||kmap()[id].text.split(/[：·（]/)[0].trim();
+    return btn('knowDetail',esc(label)+icon('right'),'','keyword','data-kid="'+id+'" data-from="lesson"');
   }).join('');
+}
+function modeText(value){
+  return [...value].map(digit=>['r','w','x'].map((c,i)=>digit&(4>>i)?c:'-').join('')).join('');
+}
+function modeWidget(){
+  const groups=['属主','属组','其他'];
+  return `<div class="permissions">
+    <h4>试一试 · 从 644 变成 755</h4>
+    <p>勾选三组的执行位，观察每个数字怎样变化。这里只做演示。</p>
+    <div class="presets">${['600','640','644','700','750','755'].map(code=>btn('modePreset',code,code,'btn','aria-pressed="'+(code==='644')+'"')).join('')}</div>
+    <table><thead><tr><th>身份</th><th>读 4</th><th>写 2</th><th>执行 1</th><th>合计</th></tr></thead>
+    <tbody>${groups.map((group,i)=>`<tr><th scope="row">${group}</th>${['读','写','执行'].map((name,j)=>
+      `<td><label><input type="checkbox" aria-label="${group}${name}" value="${4>>j}" ${'644'[i]&(4>>j)?'checked':''}></label></td>`).join('')}<td>${'644'[i]}</td></tr>`).join('')}</tbody></table>
+    <output aria-live="polite">644　${modeText('644')}</output></div>`;
+}
+function updateMode(widget,preset){
+  const code=Array.from(widget.querySelectorAll('tbody tr'),(row,i)=>{
+    let n=0;
+    for(const input of row.querySelectorAll('input')){
+      if(preset) input.checked=!!(Number(preset[i]) & Number(input.value));
+      if(input.checked) n+=Number(input.value);
+    }
+    row.lastElementChild.textContent=n;
+    return n;
+  }).join('');
+  for(const b of widget.querySelectorAll('.presets button')) b.setAttribute('aria-pressed',String(b.dataset.id===code));
+  widget.querySelector('output').textContent=code+'　'+modeText(code);
+}
+document.addEventListener('change',e=>{
+  if(e.target.matches('.permissions input')) updateMode(e.target.closest('.permissions'));
+});
+function referenceTable([head,...rows]){
+  return '<table class="reference"><thead><tr>'+head.map(c=>'<th scope="col">'+esc(c)+'</th>').join('')+
+    '</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+}
+function articleBody(book){
+  return '<article class="bookBody"><div class="sections">'+book.sections.map((s,i)=>btn('chapterJump',esc(s.h),i,'sectionLink')).join('')+'</div>'+
+    book.sections.map((s,i)=>`<section>
+      <h3 tabindex="-1"><span>${pad(i+1)}</span>${esc(s.h)}</h3>
+      <p>${esc(s.p)}</p>
+      ${s.rows?referenceTable(s.rows):''}
+      ${s.caption?'<p class="codeCaption">'+esc(s.caption)+'</p>':''}
+      ${s.code?'<pre class="cmd">'+esc(s.code)+'</pre>':''}
+      ${s.note?'<p class="asideNote">'+esc(s.note)+'</p>':''}
+      ${s.widget==='mode'?modeWidget():''}
+    </section>`).join('')+
+    '<section><h3>换个场景想一想</h3><p>'+esc(book.ask)+'</p><details class="readingNotes"><summary>看推理过程</summary><p>'+esc(book.answer)+'</p></details></section></article>';
+}
+function openArticle(id,fromLesson){
+  const book=ARTICLES[id],mark=masteryKey(id);
+  const days=TOPIC_DAYS[id];
+  const ref=REFERENCE_LINKS[id];
+  $('#shKicker').textContent=fromLesson?reading().id+' · 随课知识':(INTRO_IDS.includes(id)?'知识手册 · 入门专题':'知识手册 · 进阶专题');
+  $('#shTitle').textContent=book.title;
+  $('#shSub').textContent=book.intro;
+  $('#shBody').innerHTML=articleBody(book)+
+    (ref?'<a class="external" href="'+ref[1]+'" target="_blank" rel="noopener noreferrer">'+esc(ref[0])+' ↗</a>':'')+
+    (days.length?'<div class="relatedDays"><h3>对应课程</h3>'+days.map(d=>btn('gotoDay',d.id+' · '+esc(d.theme),d.id,'sectionLink')).join('')+'</div>':'');
+  $('#shFoot').innerHTML=btn('closeStudy',fromLesson?'返回本课':'返回手册','','btn pro')+
+    btn('toggleKnown',state.known[mark]?'取消「已掌握」':'标记为「已掌握」','','btn ghost','data-k="'+mark+'"')+
+    btn('bookTop','回目录','','quiet');
+  revealStudy();
+  document.body.style.overflow='hidden';
+}
+function primaryPractice(d){
+  const prefer={D10:'M1-1',D11:'M3-6',D18:'M5-4',D21:'M7-1',D38:'M0-8',D66:'M0-8',D67:'M0-8',D70:'M1-1',D92:'M3-6'};
+  return FIELD_NOTES[prefer[d.id]||relatedTopics(d).find(id=>FIELD_NOTES[id])];
+}
+function independentPractice(d){
+  if(!INDEPENDENT_PRACTICE[d.id])return '';
+  return `<div class="independent"><h3>合上讲解，自己试一次</h3>
+    <p>${esc(INDEPENDENT_PRACTICE[d.id])}</p>
+    <details class="readingNotes">
+      <summary>做完再对照岗位要求</summary>
+      <p>${esc(primaryPractice(d).standard)}</p>
+      <p class="detail">把本次操作、观察到的证据和还未验证的部分分开写。模拟或手算的数据要注明来源。</p>
+      ${knowledgeLinks(d)}
+    </details></div>`;
+}
+function libraryEntry(){
+  return '<div class="libraryEntry">'+btn('shelf','入门 11 篇','intro','readingLink')+
+    btn('shelf','全部 59 篇 '+icon('arrow'),'all','readingLink')+'</div>';
+}
+function referenceIndex(id){
+  return JSON.stringify(ARTICLES[id]||[KNOW_DETAIL[id],COMPARISONS[id]]).toLowerCase();
+}
+function snippetPanel(lang,text,first=true){
+  return `<div class="snippet"><div class="snippetTop"><span>${esc(lang)}</span>
+    ${btn('softWrap','换行','','copy wrapCode','aria-pressed="false"')}
+    ${btn('copy',icon('copy')+' 复制','','copy')}</div>
+    <pre ${first?'id="command"':''}><code>${esc(text)}</code></pre></div>`;
+}
+function topicCode(text,t){
+  return t.lines?text.split('\n').slice(...t.lines).join('\n'):text;
+}
+function topicNotes(t){
+  return '<dl class="terms">'+t.parts.map(([key,value])=>
+    '<div><dt><code>'+esc(key)+'</code></dt><dd>'+esc(value)+'</dd></div>'
+  ).join('')+'</dl>';
+}
+function topicOutput(t){
+  return !t.output?'':'<pre class="terminal"><span>对照输出</span>\n'+esc(t.output)+'</pre><p class="detail">'+esc(t.caption)+'</p>';
+}
+function sortLab(){
+  return `<div class="sortLab">
+    <h3>换一个参数，谁排第一？</h3>
+    <p class="detail">用 a 和 b 的示例数据演示。点选参数看结果，不会运行终端命令。</p>
+    <div class="choices" role="group" aria-label="选择排序方式">${['-rn','-n','-r'].map(flag=>
+      btn('sortDemo','sort '+flag,flag,'btn','aria-pressed="'+(flag==='-rn')+'"')).join('')}</div>
+    <div aria-live="polite" class="sortResult">${sortResult('-rn')}</div>
+  </div>`;
+}
+function sortResult(flag){
+  const reasons={
+    '-rn':'先比较数值，再反转方向。13 大于 5，所以 b 在第一行。',
+    '-n':'按数值从小到大排。5 小于 13，所以 a 在第一行。',
+    '-r':'只反转文本顺序。这里按字符比较，5 的首位是 5，13 的首位是 1。因为 5 大于 1，所以 5 反而排在 13 前。换回 -rn 试试。'
+  };
+  const rows=['5 /tmp/tmp.X/a','13 /tmp/tmp.X/b'];
+  if(flag.includes('n')) rows.sort((a,b)=>parseInt(a,10)-parseInt(b,10));
+  else rows.sort();
+  if(flag.includes('r')) rows.reverse();
+  return '<pre>'+rows.join('\n')+'</pre><p>'+reasons[flag]+'</p>';
+}
+function lessonCode(d,i,lang,text){
+  if(!text) return '';
+  const topics=Object.entries(GUIDES[d.id]||{}).filter(([,t])=>t.step===i);
+  if(!topics.length){
+    const parts=STEP_HINTS[d.n+(i===0?'.0':'')];
+    return snippetPanel(lang,text)+(parts?'<details class="readingNotes" open><summary>逐项读懂示例</summary>'+topicNotes({parts})+'</details>':'');
+  }
+  return topics.map(([key,t],j)=>`
+    <section class="walk">
+      ${topics.length>1?'<h3>'+esc(t.title)+'</h3>':''}
+      <p class="detail">${esc(t.lead)}</p>
+      ${snippetPanel(lang,topicCode(text,t),j===0)}
+      <details class="readingNotes" open><summary>逐项读懂命令</summary>${topicNotes(t)}</details>
+      ${topicOutput(t)}
+      ${d.id==='D2' && key==='order'?sortLab():''}
+    </section>`).join('');
+}
+function topicReview(d,t){
+  const text=lesson(d).steps[t.step][3];
+  return '<p>'+esc(t.lead)+'</p><pre class="cmd">'+esc(topicCode(text,t))+'</pre>'+topicNotes(t)+topicOutput(t);
+}
+function quizReview(d,it){
+  const t=GUIDES[d.id]?.[it.guide];
+  if(!t){
+    const topic=primaryPractice(d);
+    if(!topic)return '';
+    return '<details class="readingNotes recap"><summary>回看专题 · '+esc(topic.title)+'</summary><p>'+esc(topic.mechanism)+'</p><p>'+esc(topic.example)+'</p></details>';
+  }
+  return '<details class="readingNotes recap"><summary>回看第 '+(t.step+1)+' 步 · '+esc(t.title)+'</summary>'+topicReview(d,t)+'</details>';
 }
 function quickHelp(d,lang){
   const key=lang.toLowerCase();
@@ -130,16 +283,16 @@ function renderToday(){
       <aside>
         <h2>本课步骤</h2>
         <div class="rail">${stepName.map((x,j)=>btn('step','<span>'+(done||i>j?icon('check'):j+1)+'</span><b>'+esc(x)+'</b>',j,'railStep '+(j===i?'chosen ':'')+(j<i||done?'passed':''),j===i?'aria-current="step"':'')).join('')}</div>
-        <div class="refs"><h3>${icon('book')} 随课知识</h3>${knowledgeLinks(d)}
+        <div class="refs"><h3>${icon('book')} 随课知识</h3>${knowledgeLinks(d)}${libraryEntry()}
         ${ext?'<a class="external" target="_blank" rel="noopener noreferrer" href="'+ext[1]+'">'+ext[0]+' ↗</a>':''}</div>
+        <div class="onmobile">${libraryEntry()}<details><summary>随课知识</summary>${knowledgeLinks(d)}${ext?'<a class="external" href="'+ext[1]+'" target="_blank" rel="noopener noreferrer">'+ext[0]+' ↗</a>':''}</details></div>
       </aside>
       <article class="sheet">
         <div class="stepCount">STEP ${pad(i+1)} <i>/</i> 03</div>
         <h2>${esc(title)}</h2>
         <p class="explain">${esc(body)}</p>
-        ${n===1&&i===1?'<div class="example"><b>读懂这几行命令</b><p>git -C 指定要查看的代码目录。if 检查 Linux 副本中有没有自检脚本，如果没有就读取 D 盘的副本。最后的 echo 打印退出码。整段可以一次复制执行。</p></div>':''}
         ${example?'<div class="example"><b>'+esc(example.h)+'</b><p>'+rich(example.p)+'</p></div>':''}
-        ${snippet?`<div class="snippet"><div class="snippetTop"><span>${esc(lang)}</span>${btn('softWrap','换行','','copy wrapCode','aria-pressed="false"')}${btn('copy',icon('copy')+' 复制','','copy')}</div><pre id="command"><code>${esc(snippet)}</code></pre></div>`:''}
+        ${lessonCode(d,i,lang,snippet)}
         ${expected?`<div class="expect"><h3>${icon('check')} ${example?'动手前的准备':n>42?'如何验证':'你会看到什么'}</h3><p>${esc(expected)}</p></div>`:''}
         ${n===1&&i===0?'<pre class="terminal"><span>示例输出</span>\n  NAME              STATE           VERSION\n* Ubuntu-24.04      Stopped         2</pre><p class="detail">这里的 24.04 是 Ubuntu 版本，最右边的 2 才是 WSL 版本。记下 NAME 这一列，下一步要用。</p>':''}
         ${quickHelp(d,lang)}
@@ -152,7 +305,6 @@ function renderToday(){
       </article>
     </div>
     <div class="below">
-      <details class="onmobile"><summary>随课知识</summary>${knowledgeLinks(d)}${ext?'<a class="external" href="'+ext[1]+'" target="_blank" rel="noopener noreferrer">'+ext[0]+' ↗</a>':''}</details>
       <details><summary>本周选做与收尾</summary><p>${esc(d.tasks[0].pro)}</p>
       ${['交接日志','同步有改动的仓库','写下明天第一步'].map((x,j)=>{let key=['log','push','todo'][j];return btn('wrap',(state.wrap[dayKey()]?.[key]?'✓ ':'○ ')+x,'','btn','data-k="'+key+'"')}).join(' ')}
       </details>
@@ -161,25 +313,41 @@ function renderToday(){
         ${btn('tab','课程目录 '+icon('right'),'','quiet','data-tab="map"')}
       </div>
     </div>`;
-  if(snippet){
-    const block=$('#command');
-    $('.wrapCode').hidden=block.scrollWidth<=block.clientWidth&&$('#view-today').classList.contains('on');
-  }
+  target.querySelectorAll('.snippet').forEach(panel=>{
+    const block=panel.querySelector('pre');
+    panel.querySelector('.wrapCode').hidden=block.scrollWidth<=block.clientWidth&&$('#view-today').classList.contains('on');
+  });
   if(editing&&$('#entry')){$('#entry').focus({preventScroll:true});$('#entry').setSelectionRange(...caret)}
 }
 function recordPanel(d,goal){
   const s=daySignal(d), k=d.id, note=state.lessonNotes[k]||'';
   return `<div class="expect"><h3>${icon('target')} 完成标准</h3><p>${esc(goal)}</p></div>
+    ${GUIDES[k]?'<p class="detail">先用自己的话记下观察，再做小测。每道题都可以展开对应的命令和解释，已选的答案会保留。</p>':''}
+    ${independentPractice(d)}
     <p class="output">记录位置　<code>${esc(d.deliver)}</code></p>
     <label for="entry">随课笔记 <small id="saved">${note?'已保存':'选填'}</small></label>
-    <textarea rows="5" data-id="${k}" id="entry" placeholder="${d.n===1?'发行版与内核：\n可用内存：\nGPU 与退出码：\n还需要确认：':'我实际做了什么？看到了什么？还有哪里不明白？'}">${esc(note)}</textarea>
+    <textarea rows="5" data-id="${k}" id="entry" placeholder="${d.n===1?'发行版与内核：\n可用内存：\nGPU 与退出码：\n还需要确认：':d.n===2?'600 和 644 的两行输出有什么不同？\n管道左边每行有哪两列？\n为什么 -rn 让 b 排第一？去掉 r 呢？':'我实际做了什么？看到了什么？还有哪里不明白？'}">${esc(note)}</textarea>
     <p class="detail">保存在学习进度里，不会改写项目文件。私密材料请另存。</p>
     <div class="toolrow">${btn('study',s.qPass?'复习小测 · 已通过':'做个小测 · 选做',k)}${btn('sample','查看记录示例',k)}${btn('blocked','记下问题')}</div>
     <p class="detail">${dayDone(k)?'已记录完成。':s.committed?'已匹配提交。':'做好实际练习后即可完成本课。'} ${s.qScore>=0?'小测最高 '+s.qScore+'/'+s.qTotal:''}</p>`;
 }
 function readerAction(act,el){
   const id=el.dataset.id;
-  if(act==='home') goDay(null);
+  if(act==='shelf') showShelf(id);
+  else if(act==='modePreset') updateMode(el.closest('.permissions'),id);
+  else if(act==='chapterJump'){
+    const head=$('#shBody').querySelectorAll('.bookBody h3')[Number(id)];
+    head.focus({preventScroll:true});
+    head.scrollIntoView({block:'start'});
+  }else if(act==='bookTop'){
+    $('#shBody').scrollTop=0;
+    $('.sectionLink').focus({preventScroll:true});
+  }
+  else if(act==='sortDemo'){
+    const panel=el.closest('.sortLab');
+    panel.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===el)));
+    panel.querySelector('.sortResult').innerHTML=sortResult(id);
+  }else if(act==='home') goDay(null);
   else if(act==='readDay') goDay(id);
   else if(act==='step'){
     const d=reading();selectedDay=d.id;
@@ -188,7 +356,7 @@ function readerAction(act,el){
     const top=$('.workspace').getBoundingClientRect().top;
     if(top<0||top>innerHeight*.48)window.scrollTo(0,window.scrollY+top-16);
   }else if(act==='softWrap'){
-    const wrap=$('#command').classList.toggle('soft');
+    const wrap=el.closest('.snippet').querySelector('pre').classList.toggle('soft');
     el.setAttribute('aria-pressed',String(wrap));
     el.textContent=wrap?'取消换行':'换行';
   }else if(act==='copy')copySnippet(el);
@@ -200,11 +368,12 @@ function readerAction(act,el){
   return true;
 }
 async function copySnippet(el){
-  const text=$('#command').textContent;
+  const block=el.closest('.snippet').querySelector('pre');
+  const text=block.textContent;
   try{await navigator.clipboard.writeText(text)}
   catch{
     const selection=window.getSelection(),range=document.createRange();
-    range.selectNodeContents($('#command'));selection.removeAllRanges();selection.addRange(range);
+    range.selectNodeContents(block);selection.removeAllRanges();selection.addRange(range);
     if(!document.execCommand('copy')){toast('已选中，请按 Ctrl+C 复制');return}
     selection.removeAllRanges();
   }
@@ -216,7 +385,12 @@ function renderMap(){
   $('#progressLine').textContent='16 周　·　已完成 '+clearedDays()+' / 112 天　·　'+bossCount()+' 次周验收';
   $('#totalbar').style.width=clearedDays()/112*100+'%';
   $('#mapBody').innerHTML=BOSSES.map(b=>{
-    const w=b.week,meta=WEEK_META[w], list=weekDays(w).filter(d=>/^d?\d+$/i.test(q)?d.n===Number(q.replace('d','')):[d.id,d.theme,d.deliver,d.tasks[0].lite,meta.title].join(' ').toLowerCase().includes(q));
+    const w=b.week,meta=WEEK_META[w], list=weekDays(w).filter(d=>{
+      if(!q) return true;
+      if(/^d?\d+$/i.test(q)) return d.n===Number(q.replace('d',''));
+      const fields=[d.id,d.theme,d.deliver,d.tasks[0].lite,meta.title,...LESSONS[d.n-1]];
+      return fields.join(' ').toLowerCase().includes(q);
+    });
     if(!list.length)return '';
     const achieved=weekDays(w).filter(d=>dayDone(d.id)).length;
     return `<details id="week${w}" class="chapter" ${q||opened.has('week'+w)||(!opened.size&&w===(cur?.week||16))?'open':''}>
@@ -226,19 +400,41 @@ function renderMap(){
     </details>`;
   }).join('')||'<p>未找到匹配的课程，试试天数或更短的词。</p>';
 }
+let shelf='all';
+function showShelf(key){
+  shelf=key;
+  $('#findTerm').value='';
+  switchTab('road');
+}
+function topicButton(id){
+  const book=ARTICLES[id], key=masteryKey(id);
+  return btn('knowDetail','<b>'+esc(book.title)+'</b>'+ (state.known[key]?'<small>已掌握</small>':'')+icon('right'),'','topicLink','data-kid="'+id+'"');
+}
+function jobPathList(){
+  return '<p class="shelfNote">从目标岗位选一条练习路线。以下是作品自检建议，各岗位的实际要求以职位说明为准。</p>'+
+    JOB_PATHS.map(([name,title,action,proof,ids])=>`<section class="jobPath">
+      <div class="eyebrow">${esc(name)}</div><h2>${esc(title)}</h2>
+      <p>${esc(action)}</p><p class="proof"><b>验收材料</b>　${esc(proof)}</p>
+      <div class="topicGrid">${ids.map(topicButton).join('')}</div>
+    </section>`).join('')+
+    '<p class="shelfNote">岗位样例供对照，资历要求各有不同。<a target="_blank" rel="noopener noreferrer" href="https://jobs.ashbyhq.com/inferact/b127864f-5c71-4c96-90ce-cb20c57391a9/">Inferact 部署工程 ↗</a>　<a target="_blank" rel="noopener noreferrer" href="https://jobs.ashbyhq.com/collisionai/f753f3f6-a0ae-438f-86a9-25383778e779">Collision 推理性能 ↗</a></p>';
+}
 function renderRoadmap(){
   const q=$('#findTerm').value.toLowerCase().trim();
-  const opened=new Set(Array.from($('#roadBody').querySelectorAll('details[open]'),x=>x.id));
-  $('#roadBody').innerHTML=ROADMAP.map(st=>{
-    const list=st.know.map(([level,title],i)=>{
-      const kid=st.code+'-'+(i+1);
-      const known=state.known[st.code+':'+i];
-      if(![title,shortNames[kid],kid,KNOW_DETAIL[kid].what,st.name].join(' ').toLowerCase().includes(q)) return '';
-      return btn('knowDetail','<span>'+kid+'</span><b>'+esc(title)+'</b><small>'+(known?'已掌握':level==='must'?'核心':'选读')+'</small>'+icon('right'),'','line','data-kid="'+kid+'"');
-    }).join('');
-    if(!list)return '';
-    return `<details class="chapter" id="${st.id}" ${q||opened.has(st.id)||(!opened.size&&reading().week>=Math.ceil(st.days[0]/7)&&reading().week<=st.days[1]/7)?'open':''}><summary><strong>${st.code}</strong><b>${esc(st.name)}</b><small>${st.weeks}　·　${st.hours}</small></summary><p>${esc(st.goal)}</p>${list}</details>`;
-  }).join('')||'<p>没有找到这个词，试试其他写法。</p>';
+  document.querySelectorAll('#shelfTabs button').forEach(b=>b.setAttribute('aria-pressed',String(!q&&shelf===b.dataset.id)));
+  const body=$('#roadBody');
+  if(!q&&shelf==='jobs'){body.innerHTML=jobPathList();return}
+  let matches=0;
+  const groups=Object.entries(TRACKS).map(([key,[name,desc,ids]])=>{
+    if(!q && shelf!=='all' && (shelf==='intro')!==(key==='intro'))return '';
+    const found=ids.filter(id=>!q||[name,id,referenceIndex(id),...TOPIC_DAYS[id].map(d=>d.theme)].join(' ').toLowerCase().includes(q));
+    if(!found.length)return '';
+    matches+=found.length;
+    return `<section class="shelfGroup"><h2>${esc(name)}<small>${found.length} 篇</small></h2>
+      <p>${esc(desc)}</p><div class="topicGrid">${found.map(topicButton).join('')}</div></section>`;
+  }).join('');
+  body.innerHTML=(q?'<p class="shelfNote" role="status">全部专题中找到 '+matches+' 篇</p>':'')+
+    (groups||'<p>没有匹配的专题。试试权限、缓存、并发或回滚。</p>');
 }
 function renderJournal(){
   $('#balance').textContent='可用金币　'+state.coins;

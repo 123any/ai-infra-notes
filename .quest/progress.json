@@ -1,18 +1,24 @@
 {
- "xp": 128,
- "coins": 65,
- "totalCoins": 65,
+ "xp": 173,
+ "coins": 82,
+ "totalCoins": 82,
  "streak": 1,
  "bestStreak": 1,
  "successDays": [
-  "2026-12-10"
+  "2026-12-10",
+  "2026-12-14"
  ],
  "protectedDays": [],
- "lastSeen": "2026-12-14",
+ "lastSeen": "2026-12-15",
  "freezes": 0,
  "freezeMilestone": 0,
  "freezeUsed": 0,
- "tasks": {},
+ "tasks": {
+  "D1t1": {
+   "tier": "lite",
+   "at": 1797241796230
+  }
+ },
  "stages": {},
  "bosses": {},
  "achievements": {
@@ -20,8 +26,19 @@
   "first": 1796895929126,
   "day1": 1796895929126
  },
- "quizzes": {},
- "days": {},
+ "quizzes": {
+  "D1": {
+   "score": 1,
+   "total": 1,
+   "at": 1797241789707
+  }
+ },
+ "days": {
+  "D1": {
+   "level": "lite",
+   "at": 1797241796230
+  }
+ },
  "known": {},
  "bonusDays": {},
  "wrap": {},
@@ -37,9 +54,11 @@
   "min": 0,
   "end": 0
  },
- "updatedAt": 1797229024965,
+ "updatedAt": 1797306543267,
  "lessonSteps": {
-  "D22": 2
+  "D22": 2,
+  "D1": 2,
+  "D2": 0
  },
  "lessonNotes": {},
  "previousPlan": {

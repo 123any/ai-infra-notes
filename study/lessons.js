@@ -1,7 +1,7 @@
 // D1–14 双操作练习，D15–42 操作与验证，D43–112 实验及求职推演。序号与 DAYS 对齐。
 const LESSONS = [
   /* D1 */ ["打开 PowerShell，找到 Ubuntu","先确认电脑上装了哪套 Linux，再用自检脚本记录它能运行哪些工具。","WSL 能让你在 Windows 里运行 Linux，Ubuntu 是其中一种 Linux 系统。按下 Windows 键，搜索并打开 PowerShell。把下面这行粘贴进去，按回车。","PowerShell","wsl -l -v","找到名字带 Ubuntu 的那一行。Stopped 表示还没启动，Running 表示正在运行。","如果只看到 docker-desktop，不要用它做练习。在 PowerShell 运行 wsl --status 查看状态，记录提示。","核对仓库并自检","在 PowerShell 输入 wsl -d Ubuntu-24.04，把名称换成上一步显示的 Ubuntu。出现带 $ 的提示符后再执行下面的命令。~ 是 Linux 用户的主目录，/mnt/d 对应 Windows 的 D 盘。","WSL · Bash","git -C ~/ai-infra-lab status -sb\nif [ -f ~/ai-infra-lab/lab/env-check.sh ]; then\n  bash ~/ai-infra-lab/lab/env-check.sh\nelse\n  bash /mnt/d/infra-lab/lab/env-check.sh\nfi\necho \"exit=$?\"","git 显示分支和改动。自检里 OS 是系统，KERNEL 是内核，MEM_AVAILABLE 是可用内存。工作机 GPU 为 none 且 exit=0 就正常。","提示 not a git repository 时，先在 PowerShell 用 git -C D:\\infra-lab status -sb 核对 Windows 副本。可先跑 /mnt/d 下的脚本，在笔记标明 WSL 副本待同步，不要覆盖现有目录。"],
-  /* D2 */ ["读懂 Linux 文件权限","模型服务读不到配置，往往和文件归属有关。今天只在新建的临时目录里练习，不改系统文件。","在 Ubuntu 终端创建两个练习文件。mktemp 会返回一个不会和已有文件重名的目录。下面两步保持同一窗口。","WSL · Bash","work=$(mktemp -d)\nprintf 'demo\\n' > \"$work/a\"\nprintf 'model config\\n' > \"$work/b\"\nls -l \"$work\"","两行分别是 a 和 b，开头的 rw 表示读和写。","找不到路径时重新执行第一步，环境变量 work 只在当前窗口有效。","比较 600 和 644","权限按属主、同组、其他人排列。4 代表读，2 代表写。先只允许属主读写，再让其他人可读。","WSL · Bash","chmod 600 \"$work/a\"\nstat -c '%a %A' \"$work/a\"\nchmod 644 \"$work/a\"\nstat -c '%a %A' \"$work/a\"\nfind \"$work\" -type f -printf '%s %p\\n' | sort -rn","600 对应 rw-------，644 对应 rw-r--r--。文件 b 以字节数降序排在前面。","同一用户两次都能读取是正常的。比较后六个权限位，不要用能否读取代替判断。"],
+  /* D2 */ ["创建两个练习文件","配置文件谁能读？两个文件哪个更大？用同一对文件练习看权限、排大小，最后用自己的话解释结果。","打开 Ubuntu，在同一个窗口完成两步。先复制运行下面四行，找到 a 和 b，再对照下方的拆解读每一行。","WSL · Bash","work=$(mktemp -d)\nprintf 'demo\\n' > \"$work/a\"\nprintf 'model config\\n' > \"$work/b\"\nls -l \"$work\"","a 有 5 字节，b 有 13 字节。保持这个窗口打开，让下一步能继续使用 $work。","如果只粘贴了后几行，先从 work= 开始重新运行整段。work 是这个窗口里的变量，换窗口后需要重新创建。","查权限，再按大小排序","继续用上一步的 Ubuntu 窗口。先只改 a 的权限，再把 a 和 b 按字节数排序。换过窗口就先回第一步重新创建文件。","WSL · Bash","chmod 600 \"$work/a\"\nstat -c '%a %A' \"$work/a\"\nchmod 644 \"$work/a\"\nstat -c '%a %A' \"$work/a\"\nfind \"$work\" -type f -printf '%s %p\\n' | sort -rn","你能指出 600 变成 644 后哪两组多了 r，也能解释 b 为什么排在 a 前面。把 -rn 改成 -n，再看第一行是否变成 a。","提示找不到文件时，回第一步在同一窗口重建练习目录。权限看起来没变时，对照两次 stat 的后六个字符。顺序不对时，确认 %s 在最前面，且 -rn 里的 n 没有漏掉。"],
   /* D3 */ ["启动你的第一个本地服务","服务是一段持续等待请求的程序。今天用 Python 模拟一个推理服务，学会判断它是否真的在工作。","打开 Ubuntu 终端 A。用一个空目录提供测试页面，只允许本机连接。运行后保持这个窗口打开。","WSL · 终端 A","python3 -m http.server 8000 --bind 127.0.0.1 --directory \"$(mktemp -d)\"","出现 Serving HTTP on 127.0.0.1。没有回到命令提示符，说明服务仍占着前台。","报 Address already in use 就换 8001，后面的检查也改成相同端口。","从另一个窗口访问","再开一个同一发行版的终端 B。ss 查有没有程序在听，curl 发一条真实的 HTTP 请求。","WSL · 终端 B","ss -lntp 'sport = :8000'\ncurl -i http://127.0.0.1:8000/","看到 LISTEN 和 200 OK。回 A 按 Ctrl+C，再次检查，监听行应消失。","如果 curl 拒绝连接，确认 A 还在运行，两边端口相同，且 B 也在 Ubuntu 内。"],
   /* D4 */ ["把连接问题分成三层","地址解析、建立连接、收到 HTTP 响应是三件事。逐层确认，比遇到报错就重启更有用。","在终端 A 重启昨天的本地服务。127.0.0.1 只指向当前机器。","WSL · 终端 A","python3 -m http.server 8000 --bind 127.0.0.1 --directory \"$(mktemp -d)\"","终端停在 Serving HTTP 一行。","如果昨天的服务还在运行，可直接用它。","读懂请求过程","在 B 中先查询 localhost 能解析到什么地址，再指定 IPv4 请求首页。","WSL · 终端 B","getent hosts localhost\nss -lntp 'sport = :8000'\ncurl -4 -v http://localhost:8000/","把解析出的地址、Connected to 和 HTTP 200 各记一行。结束后回 A 按 Ctrl+C。","localhost 可能优先显示 ::1，这是 IPv6 回环地址。用 127.0.0.1 复查 IPv4。"],
   /* D5 */ ["复现一次端口冲突","同一地址和端口通常只能由一个服务监听。今天练习通过证据找到冲突，不随意停止其他人的进程。","先用 ss 确认 8000 没有监听者，再启动自己的服务。若已有其他进程，两步都换到空闲端口。","WSL · 终端 A","ss -lntp 'sport = :8000'\npython3 -m http.server 8000 --bind 127.0.0.1 --directory \"$(mktemp -d)\"","先只有表头，随后看到 Serving HTTP。","若端口已被别人使用，换一个端口重新开始。","验证根因并恢复","在另一个窗口启动第二个服务。比较报错和 ss 的 users 字段。只在终端 A 按 Ctrl+C，再重试第二个服务。","WSL · 终端 B","python3 -m http.server 8000 --bind 127.0.0.1 --directory \"$(mktemp -d)\"\nss -lntp 'sport = :8000'","第二个服务首次报 Address already in use。释放后能启动，说明是监听冲突。最后按 Ctrl+C 收尾。","若看不到 PID，确认两个终端属于同一发行版和同一用户。记录错误原文，不要猜 PID。"],
@@ -113,3 +113,105 @@ const LESSONS = [
   /* D111 */ ["最后一轮技术练习只解决反馈最高频的一个问题。","从私有复盘挑一个有反复追问的点，写一个最小案例。没有面试时复用 D104。","问题 → 输入 → 预期 → 实际 → 一句话解释","能独立重复验证，并说明为什么之前的解释不充分。"],
   /* D112 */ ["总结用来决定缓冲期做什么。以能复现的成果和实际反馈判断。","回看四个月的项目记录。分别列出能演示、需要复测和暂不投入的事项。","项目证据 / 剩余风险 / 求职反馈\n4 月 5–14 日只排两个关键动作和各自截止日","完成最后一次周复盘，导出进度备份，私人求职数据仍留在仓库外。"]
 ];
+
+// Topic keys also link quiz questions to the exact explanation used in class.
+// A topic uses the whole step unless it specifies a zero-based line range.
+const serverTopic = {
+  title:'在本机开一个服务', lead:'让 Python 留在终端 A，等另一个窗口来访问它。',
+  parts:[
+    ['python3 -m http.server','启动 Python 3。-m 表示按模块名运行，http.server 是它自带的简易网页服务。'],
+    ['8000','端口号用来区分同一台机器上的不同服务。访问时也要写这个数字。'],
+    ['--bind 127.0.0.1','把服务限制在本机的回环地址。另一台电脑访问它自己的 127.0.0.1，只会回到它自己。'],
+    ['--directory "$(mktemp -d)"','先按 D2 的方法创建空目录，再把它作为网页目录，避免把当前目录的文件展示出来。'],
+    ['Serving HTTP','看到这行后保留窗口，服务正在等待请求。回到这个窗口按 Ctrl+C 可以停止自己的前台服务。']
+  ]
+};
+const listenParts = [
+  ['ss -lntp','ss 查看网络连接。-l 只看监听，-n 用数字显示地址和端口，-t 只看 TCP 连接，-p 尝试显示所属进程。字母的含义取决于命令，ss 的 -n 和 sort 的 -n 用途不同。'],
+  ["'sport = :8000'",'把这个筛选条件作为一个整体交给 ss，只看本地端口为 8000 的记录。LISTEN 表示有程序在等连接，users 里的 pid 是进程编号。只有表头就没有找到匹配的监听。']
+];
+const gpuPart = ['nvidia-smi --query-gpu=…','用 NVIDIA 的查询工具读取显卡状态。等号后列出要看的字段，用逗号隔开。name 是型号，driver_version 是驱动版本。'];
+const memoryPart = ['memory.total / memory.free','前者是总显存，后者是查询这一刻的空闲显存。估算能否放下模型先看空闲值，还要给推理过程留空间。'];
+const GUIDES = {
+  D1:{
+    list:{step:0,title:'辨认 Ubuntu 和 WSL 版本',lead:'确认要进入的 Linux 系统叫什么。',parts:[
+      ['wsl -l -v','wsl 管理 Windows 上的 Linux 环境。-l 列出已安装的发行版，-v 展开状态和版本。'],
+      ['NAME / STATE / VERSION','依次是发行版名称、运行状态和 WSL 版本。Ubuntu-24.04 中的数字属于 Ubuntu，最右边的 2 才表示 WSL 2。'],
+      ['wsl -d Ubuntu-24.04','-d 选择要进入的发行版。将后面的名字换成 NAME 一列的实际值。']
+    ]},
+    check:{step:1,title:'找到脚本并确认退出状态',lead:'先确认看的是哪一份代码，再读自检结果。',parts:[
+      ['git -C … status -sb','-C 指定仓库路径，status 查看改动，-s 用简短格式，-b 同时显示分支。~ 代表 Linux 家目录。'],
+      ['if [ -f … ]; then','检查指定路径是否有普通文件。条件成立就运行 then 后的命令，否则运行 else 后的命令。fi 表示判断结束。'],
+      ['bash …/env-check.sh','用 Bash 执行自检脚本。优先用 Linux 家目录里的副本，找不到时用 /mnt/d 下的 D 盘副本。'],
+      ['echo "exit=$?"','echo 打印文字，$? 取刚才那段判断最后执行的命令的退出码。0 表示执行成功。工作电脑没有显卡，GPU 为 none 也可以成功。']
+    ]}
+  },
+  D2:{
+    files:{step:0,title:'造出 5 和 13 两个数字',lead:'给 a 和 b 写入不同长度的文字。先看懂大小从哪来，下一步再试着把大的排到前面。',parts:[
+      ['work=$(mktemp -d)','mktemp 创建临时文件，-d 改为创建目录。Bash 先运行 $(…) 里面的命令，把输出的路径存到变量 work。等号两边不加空格。'],
+      ['"$work/a"','假设 $work 的值是 /tmp/tmp.X，这里就会变成 /tmp/tmp.X/a。双引号允许取变量值，又能让有空格的路径保持完整。'],
+      ["printf 'demo\\n'",'printf 按给定格式输出文字。单引号让 Bash 原样交给 printf，printf 再把 \\n 解释成一个换行。在这里 4 个英文字母加换行，共 5 字节。'],
+      ['>','把左边的输出写进右边的文件。没有就创建，有就覆盖，所以只用刚创建的练习目录。第二行文字 model config 含空格共 12 字节，加换行是 13。'],
+      ['ls -l "$work"','ls 列出目录内容，-l 显示详细信息。从右侧文件名找到 a 和 b，再向左看日期前的字节数。最左侧是权限，下一步会改变它。']
+    ],output:'-rw-r--r--  1  me  me   5  …  a\n-rw-r--r--  1  me  me  13  …  b',caption:'示例省略了日期。用户名和初始权限可以不同。先预测一下，按大小从大到小排列，谁在第一行？'},
+    mode:{step:1,lines:[0,4],title:'chmod 修改，stat 复查',lead:'对同一个文件做两次“改完再查”。先看数字，再用右边的字母验证。',parts:[
+      ['chmod 600 "$work/a"','chmod 是 change mode，修改文件的权限位。三位数从左到右分别管文件所有者（属主）、所属组、其他用户。成功时通常不打印内容。'],
+      ['6 / 0 / 0','每组把允许的操作相加。读 r 算 4，写 w 算 2，执行 x 算 1。6 = 4 + 2，写成 rw-。0 没有权限，写成 ---。'],
+      ["stat -c '%a %A'",'stat 查看文件状态，如大小和权限，不会修改文件。-c 指定显示格式。%a 显示八进制权限数字，%A 显示类型和权限字符。大小写有区别，中间的空格把两列隔开。'],
+      ['chmod 644 "$work/a"','只改变后两组。4 表示只读，所以每组从 --- 变成 r--。再运行同一条 stat，就能看出变化。']
+    ],output:'600 -rw-------\n644 -rw-r--r--',caption:'把第二行拆成「- | rw- | r-- | r--」。首个 - 表示普通文件，后面才是三组权限。属主始终能读写。这里只看文件权限位，别人还需要能进入父目录才能实际读取。'},
+    order:{step:1,lines:[4],title:'find 列清单，sort 排大小',lead:'先读竖线左边，想象它生成一张两列清单。再读右边，决定清单里哪一行排第一。',parts:[
+      ['find "$work" -type f','find 从指定目录往下查找。-type 按类型筛选，f 是普通文件，所以练习目录本身不会被列出。'],
+      ["-printf '%s %p\\n'",'让 Ubuntu 的 GNU find 为每个文件打印一行。%s 是字节数，空格分隔两列，%p 是路径，\\n 换行。把数字放在开头是为了让下一条命令直接比较。'],
+      ['|','这根竖线叫管道。它把左边的标准输出接到右边的标准输入。传过去的是“大小和路径”这几行文字，文件内容没有被移动或改写。'],
+      ['sort -n','sort 对整行排序，-n 是 numeric，按行首的数值比较。默认小的在前，5 先于 13。'],
+      ['sort -rn','-r 是 reverse，反转比较结果。-rn 和 -r -n 等价，合起来就是按数值从大到小。与数字在同一行的路径会一起移动。']
+    ],output:'13 /tmp/tmp.X/b\n5 /tmp/tmp.X/a',caption:'读第一行就知道最大的文件是 b，大小为 13 字节。tmp.X 是示例目录名。想亲手验证，可以只运行竖线左边的命令，再接上 | sort -n 比较。'}
+  },
+  D3:{
+    serve:{...serverTopic,step:0},
+    request:{step:1,title:'监听和响应有什么区别',lead:'先检查有没有程序在等连接，再试着请求一次首页。',parts:[...listenParts,
+      ['curl -i http://127.0.0.1:8000/','curl 发起请求，-i 让响应头和正文一起显示。http 是协议，冒号后是端口，最后的 / 表示首页。'],
+      ['200 OK','这是 HTTP 的成功响应，说明这次请求得到了正常处理。只看到 LISTEN 无法判断网页能否正常返回。']
+    ]}
+  },
+  D4:{
+    serve:{...serverTopic,step:0},
+    layers:{step:1,title:'沿着一次请求找证据',lead:'按名称解析、连接、响应的顺序读输出，找到最后一个成功的环节。',parts:[
+      ['getent hosts localhost','查询系统如何把 localhost 这个名字映射到地址。::1 和 127.0.0.1 分别是 IPv6 和 IPv4 的本机回环地址。'],
+      ...listenParts,
+      ['curl -4 -v','-4 要求使用 IPv4，-v 显示请求过程。Connected to 表示连接已建立，接下来才开始看 HTTP。'],
+      ['> GET / 和 < HTTP/… 200','这里的 > 表示发出去的请求，< 表示收到的响应。200 是成功状态码。即便收到 404，也说明已经连上并收到了 HTTP 回复。']
+    ]}
+  },
+  D5:{
+    port:{step:0,title:'确认端口空闲再启动',lead:'先检查端口，再启动 D3 的本机服务。',parts:[...listenParts,...serverTopic.parts]},
+    conflict:{step:1,title:'用一次重试验证冲突',lead:'第二个程序报错后，查清是谁在使用端口。',parts:[
+      ['Address already in use','第二个服务想用相同地址和端口，原来的监听者还在。先记下原文，不要反复启动。'],
+      ...listenParts,
+      ['Ctrl+C','确认是自己的练习服务后，在 A 中停止它。回到 B 重新执行第一行。若变成 Serving HTTP，就验证了冲突的原因。最后在 B 也按 Ctrl+C。']
+    ]}
+  },
+  D6:{
+    gpu:{step:0,title:'在 Windows 读显存',lead:'先记录宿主机能读到什么，留给 Ubuntu 做对照。',parts:[
+      gpuPart,memoryPart,['--format=csv','让输出按逗号分列。对着第一行的列名读取下一行的值，记录数值时带上单位。'],
+      ['wsl -l -v','列出已安装的系统，找 Ubuntu 那一行最右侧的 VERSION，确认是 2。']
+    ]},
+    compare:{step:1,title:'在 WSL 对照同一块显卡',lead:'按相同的字段再查一遍，先看型号和总量，再看空闲值。',parts:[
+      ['ls -l /dev/dxg','列出 WSL 提供的 GPU 设备接口的详细信息。看到这个路径后还要查询显卡，确认能否读到设备信息。'],
+      gpuPart,memoryPart,['两次读数','型号与总量应相符。应用和桌面也会用显存，两次空闲值有差异很正常。若查询失败，先对照 Windows 和 WSL 的结果。']
+    ]}
+  },
+  D7:{
+    version:{step:0,title:'先核对版本和语法',lead:'两台机器要用同一份脚本，比较环境才有意义。',parts:[
+      ['cd ~/ai-infra-lab && …','cd 切换到仓库目录，~ 是家目录。&& 让右边的命令只在左边成功时执行。若切换目录失败，先停下来核对路径。'],
+      ['git log -1 --oneline','查看提交历史。-1 只看最近一次，--oneline 用一行显示短提交号和标题。'],
+      ['bash -n lab/env-check.sh','让 Bash 检查脚本语法，不执行里面的自检操作。没有报错也还需要实际运行。']
+    ]},
+    exit:{step:1,title:'区别运行成功和设备可用',lead:'对照脚本输出和退出码，它们回答不同的问题。',parts:[
+      ['bash lab/env-check.sh','真正运行仓库里的自检脚本。和 D1 对照系统、Python 版本及 GPU 一栏。'],
+      ['echo "exit=$?"','echo 打印文字，$? 是刚执行完的命令的退出码。中间插入其他命令，就会读到另一条命令的结果。'],
+      ['exit=0','脚本正常结束。是否识别到显卡还要看 GPU 字段。工作电脑显示 none 符合预期，家用机查询失败则回 D6 复查。']
+    ]}
+  }
+};

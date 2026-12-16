@@ -38,12 +38,18 @@
   <section class="view" id="view-map">
     <div class="intro"><h1>课程目录</h1><p id="progressLine"></p></div>
     <div class="bar"><i id="totalbar"></i></div>
-    <div class="search"><input id="findDay" type="search" placeholder="搜索天数、任务或文件名" aria-label="搜索课程"><button class="btn" data-act="locate">定位当前课</button></div>
+    <div class="search"><input id="findDay" type="search" placeholder="搜索天数、命令、任务或文件名" aria-label="搜索课程"><button class="btn" data-act="locate">定位当前课</button></div>
     <div id="mapBody"></div>
   </section>
   <section class="view" id="view-road">
-    <div class="intro"><h1>知识手册</h1><p>按主题查概念、操作示例和对应课程。</p></div>
-    <div class="search"><input id="findTerm" type="search" placeholder="查找术语，例如 WSL、KV、限流" aria-label="搜索知识点"></div>
+    <div class="intro"><h1>知识手册</h1><p>从第一周的 11 篇入门专题开始，或按目标岗位选择练习。每篇末尾都可以回到对应课程。</p></div>
+    <div id="shelfTabs" class="shelfTabs" role="group" aria-label="选择专题范围">
+      <button data-act="shelf" data-id="all">全部 59 篇</button>
+      <button data-act="shelf" data-id="intro">入门 11 篇</button>
+      <button data-act="shelf" data-id="advanced">进阶 48 篇</button>
+      <button data-act="shelf" data-id="jobs">岗位验收</button>
+    </div>
+    <div class="search"><input id="findTerm" type="search" placeholder="搜索所有专题，例如 755、KV、并发、回滚" aria-label="搜索知识点"></div>
     <div id="roadBody"></div>
   </section>
   <!-- ========== ACH ========== -->
@@ -202,6 +208,8 @@
 
 <script src="study/course.js"></script>
 <script src="study/lessons.js"></script>
+<script src="study/handbook.js"></script>
+<script src="study/topics.js"></script>
 <script src="study/reader.js"></script>
 <script>
 const LEVELS = [
@@ -961,61 +969,6 @@ function weekOfPlan(){
 
 let studyBack = null;   // 从任务面板点进知识点时，记住来路，方便返回
 
-function openKnowledge(kid){
-  const km = kmap();
-  const k = km[kid];
-  if(!k) return;
-  const st = ROADMAP.find(s=>s.code === k.stage);
-  const idx = Number(kid.split('-')[1]) - 1;
-  const known = !!state.known[k.stage + ':' + idx];
-  const det = KNOW_DETAIL[kid];
-
-  $('#shKicker').textContent = kid + ' · ' + (st ? st.code + ' ' + st.name : '');
-  $('#shTitle').textContent = shortNames[kid] || k.text;
-  $('#shSub').textContent = (k.level==='must' ? '必会' : '了解即可')
-    + ' · 首学 ' + (k.learnDay ? 'D' + k.learnDay.n : '—')
-    + (det ? ' · 下面有零基础讲解' : '');
-
-  if(det){
-    $('#shBody').innerHTML =
-        '<div class="klabel">这是什么</div>'
-      + '<div class="kitem"><i>?</i><span>' + rich(det.what) + '</span></div>'
-      + '<div class="klabel" style="margin-top:18px">为什么它重要</div>'
-      + '<div class="kitem"><i>!</i><span>' + rich(det.why) + '</span></div>'
-      + '<div class="klabel" style="margin-top:18px">拆开讲</div>'
-      + det.items.map((it,i)=>'<div class="kitem"><i>' + (i+1) + '</i><span><b>' + esc(it.h) + '</b><br>' + rich(it.p) + '</span></div>').join('')
-      + '<div class="klabel" style="margin-top:18px">示例与命令 · 根据环境选择</div>'
-      + '<pre class="cmd">' + esc(det.cmds.join('\n')) + '</pre>'
-      + '<div class="klabel" style="margin-top:18px">学成什么样算会了</div>'
-      + det.done.map(x=>'<div class="kitem"><i>✓</i><span>' + rich(x) + '</span></div>').join('');
-  }else{
-    const rows = [];
-    DAYS.forEach(d=>{
-      const ts = d.tasks.filter(t=>(TASK_K[t.id] || []).includes(kid));
-      if(!ts.length) return;
-      rows.push('<div class="kitem"><i>D' + d.n + '</i><span>' + esc(d.theme)
-        + '<div class="kuse">' + ts.map(t=>esc(t.title)).join(' ／ ') + '</div></span></div>');
-    });
-    $('#shBody').innerHTML = '<div class="klabel">这几天会碰到它</div>'
-      + (rows.length ? rows.join('') : '<div class="kitem"><i>—</i><span>扩展阅读</span></div>');
-  }
-
-  const related=DAYS.filter(d=>dayKids(d).includes(kid));
-  const use=related.find(d=>d.id===reading().id)||related[0];
-  if(use){
-    const practical=lesson(use);
-    $('#shBody').insertAdjacentHTML('beforeend','<div class="example"><b>联系练习 · D'+use.n+' '+esc(use.theme)+'</b><p>'+esc(practical.intro)+'</p><p>'+esc(practical.steps[1][4])+'</p></div>');
-  }
-  $('#shFoot').innerHTML =
-      (studyBack ? '<button class="btn ghost" data-act="backTask">← 返回任务</button>' : '')
-    + (k.learnDay ? '<button class="btn pro" data-act="gotoDay" data-id="' + k.learnDay.id + '">去 D' + k.learnDay.n + ' 做</button>' : '')
-    + '<button class="btn ghost" data-act="toggleKnown" data-k="' + k.stage + ':' + idx + '">'
-    + (known ? '取消「已掌握」' : '标记为「已掌握」') + '</button>'
-    + '<button class="btn ghost" data-act="closeStudy">关闭</button>';
-  revealStudy();
-  document.body.style.overflow = 'hidden';
-}
-
 function openSample(dayId){
   const s = SAMPLE[dayId];
   const d = DAYS.find(x=>x.id===dayId);
@@ -1164,12 +1117,14 @@ function openStudy(id){
     + (q ? ' · 历史最好 ' + q.score + '/' + s.quiz.length : ' · 还没考过')
     + '　·　产出物：' + esc(d.deliver);
   $('#shBody').innerHTML =
-      '<div class="klabel">必须搞清楚的点</div>'
-    + s.know.map((k,i)=>'<div class="kitem"><i>' + (i+1) + '</i><span>' + esc(k) + '</span></div>').join('')
+      (d.n>=8 ? '<div class="klabel">先回想今天的独立练习</div><p>'+esc(INDEPENDENT_PRACTICE[id])+'</p>'
+      : '<div class="klabel">必须搞清楚的点</div>'
+    + s.know.map((k,i)=>'<div class="kitem"><i>' + (i+1) + '</i><span>' + esc(k) + '</span></div>').join(''))
     + '<div class="klabel" style="margin-top:20px">小测 · 答对 ' + quizNeed(id) + ' 题即通过</div>'
     + s.quiz.map((it,qi)=>(
         '<div class="qcard" data-q="' + qi + '">'
         + '<div class="qt">' + (qi+1) + '. ' + esc(it.q) + '</div>'
+        + quizReview(d,it)
         + it.o.map((o,oi)=>'<label class="opt" data-oi="' + oi + '">'
             + '<input type="radio" name="qz_' + id + '_' + qi + '" value="' + oi + '">'
             + '<span>' + esc(o) + '</span></label>').join('')
@@ -1207,6 +1162,11 @@ function submitQuiz(id){
       + esc(it.why) + '</div>');
   });
 
+  const firstWrong = $('#shBody .opt.wrong');
+  if(firstWrong && GUIDES[id]){
+    const card=firstWrong.closest('.qcard');
+    $('#shBody').scrollTop+=card.getBoundingClientRect().top-$('#shBody').getBoundingClientRect().top-12;
+  }
   const need = quizNeed(id);
   const passed = score >= need;
   const prev = state.quizzes[id];
@@ -1267,7 +1227,7 @@ document.addEventListener('click', e=>{
     return;
   }
 
-  if(act === 'knowDetail'){ openKnowledge(el.dataset.kid); return; }
+  if(act === 'knowDetail'){ openArticle(el.dataset.kid,el.dataset.from==='lesson'); return; }
   if(act === 'sample'){ openSample(el.dataset.id); return; }
   if(act === 'toggleKnown'){
     const k = el.dataset.k;
@@ -1465,6 +1425,12 @@ $('#importFile').addEventListener('change', e=>{
   reconcile();
   refreshAch();
   render();
+  const openLinkedShelf=()=>{
+    const key=location.hash.slice(1);
+    if(['intro','advanced','jobs','all'].includes(key)) showShelf(key);
+  };
+  openLinkedShelf();
+  window.addEventListener('hashchange',openLinkedShelf);
   setInterval(()=>{ if(state.lastSeen !== dayKey()){ reconcile(); render(); } }, 60000);
 
   // 仓库面板：先连一次，之后每 6 秒静默刷新
